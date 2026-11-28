@@ -37,6 +37,8 @@ const expected: [string, string, string, string, string][] = [
   ["Suppressions_delete", "delete", "/v1/suppressions/{id}", "email:suppression:write", "204"],
 ];
 
+const providerOp = "ProviderNotifications_receive";
+
 /** Allowed query parameters of each operation. A path parameter is always `id`. */
 const queryAllow: Record<string, string[]> = {
   Messages_list: ["pageSize", "pageToken", "status", "createdFrom", "createdTo"],
@@ -109,7 +111,8 @@ describe("email service contract", () => {
 
   // U2
   it("U2: operation IDs, methods, and paths", () => {
-    expect(ops.map((o) => o.id).sort()).toEqual(expected.map((e) => e[0]).sort());
+    expect(ops.map((o) => o.id).sort()).toEqual([...expected.map((e) => e[0]), providerOp].sort());
+    expect(ops.length).toBe(16);
     for (const [id, method, path, , success] of expected) {
       expect(byId[id].method, id).toBe(method);
       expect(byId[id].path, id).toBe(path);
@@ -147,6 +150,7 @@ describe("email service contract", () => {
         .sort();
       const want = [
         ...(o.path.includes("{id}") ? ["path:id"] : []),
+        ...(o.path.includes("{provider}") ? ["path:provider"] : []),
         ...(queryAllow[o.id] ?? []).map((q) => `query:${q}`),
       ].sort();
       expect(names, o.id).toEqual(want);
@@ -396,5 +400,62 @@ describe("email service contract", () => {
       expect(text, id).toContain("email:message:read_all");
       expect(text, id).toContain("24 hours");
     }
+  });
+
+  // U1 of issue 25
+  it("U1a: the provider notification operation has no auth, the others have BearerAuth", () => {
+    expect(byId[providerOp].op.security).toEqual([{}]);
+    for (const o of ops) {
+      if (o.id === providerOp) continue;
+      expect(o.op.security ?? doc.security, o.id).toEqual([{ BearerAuth: [] }]);
+    }
+  });
+
+  // U2 of issue 25
+  it("U2a: provider notification path, method, and the provider key pattern", () => {
+    const found = byId[providerOp];
+    expect(found.method).toBe("post");
+    expect(found.path).toBe("/v1/provider-notifications/{provider}");
+    const param = resolveParam(found.op.parameters[0]);
+    expect(param.in).toBe("path");
+    expect(param.name).toBe("provider");
+    const schema = param.schema.$ref
+      ? doc.components.schemas[param.schema.$ref.split("/").pop()!]
+      : param.schema;
+    expect(schema.enum).toBeUndefined();
+    const re = new RegExp(schema.pattern);
+    for (const ok of ["abc", "a1_b"]) expect(re.test(ok), ok).toBe(true);
+    for (const bad of ["ABC", "1a", "a".repeat(33), ""]) expect(re.test(bad), bad).toBe(false);
+  });
+
+  // U3 of issue 25
+  it("U3a: provider notification request body", () => {
+    const op = byId[providerOp].op;
+    expect(Object.keys(op.requestBody.content)).toEqual(["text/plain"]);
+    expect(op.requestBody.content["text/plain"].schema).toEqual({ type: "string" });
+    expect(op.description).toContain("512 KiB");
+  });
+
+  // U4 of issue 25
+  it("U4a: provider notification responses and no-store headers", () => {
+    const responses = byId[providerOp].op.responses;
+    expect(Object.keys(responses).sort()).toEqual(
+      ["204", "400", "403", "404", "413", "429", "500", "503"].sort(),
+    );
+    for (const [status, response] of Object.entries<Doc>(responses)) {
+      expect(response.headers["Cache-Control"].schema.enum, status).toEqual(["no-store"]);
+      expect(response.headers["Pragma"].schema.enum, status).toEqual(["no-cache"]);
+    }
+    expect(responses["429"].headers["Retry-After"].required).toBe(true);
+    expect(responses["503"].headers["Retry-After"].required ?? false).toBe(false);
+  });
+
+  // U5 of issue 25
+  it("U5a: provider notification has no scope and no header parameter", () => {
+    const op = byId[providerOp].op;
+    expect(op["x-required-scopes"]).toBeUndefined();
+    const params = (op.parameters ?? []).map(resolveParam);
+    expect(params.filter((p: Doc) => p.in === "header")).toEqual([]);
+    expect(params.filter((p: Doc) => p.in === "query")).toEqual([]);
   });
 });

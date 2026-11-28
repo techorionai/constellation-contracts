@@ -336,6 +336,18 @@ Rules for the content of an error:
 - A concurrency limit of one operation can use its own `Problem` code, for example `too_many_exports`. It has the required `Retry-After` and the other rules of this section.
 - The 429 or 503 status, the body (`detail`, `error_description`), and `Retry-After` do not change when a `client_id` or a user exists or does not exist. The response does not give the limit key, the limit value, or the remaining requests.
 
+## Provider webhooks
+
+A provider webhook is an operation that an external provider calls to send a notification to a service. The email service has one: `ProviderNotifications_receive`.
+
+- The operation has `@useAuth(NoAuth)`, because a provider does not send a bearer token. The emitter writes `security: [{}]`.
+- The path has the provider key as a parameter, for example `/v1/provider-notifications/{provider}`. The key is a value of the service configuration. It is a scalar with a pattern and not an enum, so a new provider needs no contract change.
+- The service checks the authenticity of each request. The configured provider adapter selects the check method. A request that fails the check gives a short 403. The problem does not say which check failed.
+- The operation gives 204 also for a duplicate notification and for a notification that the service ignores. A provider then does not send the notification again.
+- The operation declares 429 with the required header `Retry-After`.
+- The contract has no provider-specific header, property, parameter, enum value, or description. The service reads the request headers from the HTTP request, outside the generated parameters. The provider scan test of the email contract (U12 of the email service tests) checks this rule with an empty allow list.
+- Limits: a new provider that sends a `POST` with a `text/plain` body and accepts 204 needs no contract change. A provider with a different content type, or with a `GET` challenge, needs a MINOR contract change.
+
 ## Idempotency-Key
 
 An operation that sends a message can accept the optional request header `Idempotency-Key`. The email operation `Messages_send` is the first one. Another service can use the same rules.
