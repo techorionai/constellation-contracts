@@ -336,6 +336,23 @@ Rules for the content of an error:
 - A concurrency limit of one operation can use its own `Problem` code, for example `too_many_exports`. It has the required `Retry-After` and the other rules of this section.
 - The 429 or 503 status, the body (`detail`, `error_description`), and `Retry-After` do not change when a `client_id` or a user exists or does not exist. The response does not give the limit key, the limit value, or the remaining requests.
 
+## Provider webhooks
+
+A provider webhook is an operation that an external provider calls to send a notification to a service. The email service has one: `ProviderNotifications_receive`.
+
+- The operation has `@useAuth(NoAuth)`, because a provider does not send a bearer token. The emitter writes `security: [{}]`.
+- The path has the provider key as a parameter, for example `/v1/provider-notifications/{provider}`. The key is a value of the service configuration. It is a scalar with a pattern and not an enum, so a new provider needs no contract change.
+- The service checks the authenticity of each request. The configured provider adapter selects the check method. A request that fails the check gives a short 403 `notification_refused`. The problem does not say which check failed. A provider key that the configuration does not have gives the same 403, so a caller cannot find the configured keys.
+- The service does the checks in this order: the limit of the body size, the rate limit, the provider key, the authenticity, the decode. The service never decodes a body before the authenticity check passes.
+- The service limits the requests for each source IP address and for each provider key, because the caller has no `client_id`. The limit applies before the service reads the body and before the authenticity check.
+- The service refuses a notification that is older than a configured time window. The service keeps the IDs of received notifications for at least that window. A repeated ID gives 204 and changes no state.
+- The operation writes an audit entry for each change that a notification makes, with the actor `system`. The service writes a security log entry and a metric for each 403 refusal.
+- The 403 response uses its own description, because the request has no principal.
+- The operation gives 204 also for a duplicate notification and for a notification that the service ignores. A provider then does not send the notification again.
+- The operation declares 429 with the required header `Retry-After`.
+- The contract has no provider-specific header, property, parameter, enum value, or description. The service reads the request headers from the HTTP request, outside the generated parameters. The provider scan test of the email contract (U12 of the email service tests) checks this rule with an empty allow list.
+- Limits: a new provider that sends a `POST` with a `text/plain` body and accepts 204 needs no contract change. A provider with a different content type, or with a `GET` challenge, needs a MINOR contract change.
+
 ## Idempotency-Key
 
 An operation that sends a message can accept the optional request header `Idempotency-Key`. The email operation `Messages_send` is the first one. Another service can use the same rules.

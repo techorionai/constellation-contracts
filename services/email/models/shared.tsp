@@ -96,3 +96,12 @@ alias EmailNoStoreHeaders = {
   /** Cache rule for old HTTP/1.0 caches. */
   @header("Pragma") pragma: "no-cache";
 };
+
+/**
+ * The key of an email provider in the service configuration. The path of a provider notification has it.
+ * The contract does not list the keys. The operator of the service selects the providers with the configuration.
+ * A key that the configuration does not have gives 403 `notification_refused`, the same as a failed authenticity check.
+ */
+@friendlyName("ProviderKey")
+@pattern("^[a-z][a-z0-9_]{0,31}$")
+scalar ProviderKey extends string;
