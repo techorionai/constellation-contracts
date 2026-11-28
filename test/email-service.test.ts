@@ -424,7 +424,7 @@ describe("email service contract", () => {
       : param.schema;
     expect(schema.enum).toBeUndefined();
     const re = new RegExp(schema.pattern);
-    for (const ok of ["abc", "a1_b"]) expect(re.test(ok), ok).toBe(true);
+    for (const ok of ["abc", "a1_b", "a".repeat(32)]) expect(re.test(ok), ok).toBe(true);
     for (const bad of ["ABC", "1a", "a".repeat(33), ""]) expect(re.test(bad), bad).toBe(false);
   });
 
@@ -440,7 +440,7 @@ describe("email service contract", () => {
   it("U4a: provider notification responses and no-store headers", () => {
     const responses = byId[providerOp].op.responses;
     expect(Object.keys(responses).sort()).toEqual(
-      ["204", "400", "403", "404", "413", "429", "500", "503"].sort(),
+      ["204", "400", "403", "413", "429", "500", "503"].sort(),
     );
     for (const [status, response] of Object.entries<Doc>(responses)) {
       expect(response.headers["Cache-Control"].schema.enum, status).toEqual(["no-store"]);
@@ -448,6 +448,22 @@ describe("email service contract", () => {
     }
     expect(responses["429"].headers["Retry-After"].required).toBe(true);
     expect(responses["503"].headers["Retry-After"].required ?? false).toBe(false);
+  });
+
+  // R3, R5 to R9
+  it("U6a: provider notification problem codes, check order, and audit text", () => {
+    const op = byId[providerOp].op;
+    for (const code of ["invalid_notification", "notification_refused", "content_too_large"]) {
+      expect(op.description, code).toContain(code);
+    }
+    expect(op.description).not.toContain("provider_not_configured");
+    expect(op.description).toContain("in this order");
+    expect(op.description).toContain("source IP address");
+    expect(op.description).toContain("email:provider-notification:receive");
+    expect(op.description).toContain("older than a configured time window");
+    expect(op.responses["403"].description).toBe(
+      "The service refused the notification. The request has no principal. The problem does not say which check failed. The response has the no-store headers.",
+    );
   });
 
   // U5 of issue 25

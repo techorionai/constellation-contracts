@@ -30,6 +30,14 @@ model EmailForbidden {
   ...EmailNoStoreHeaders;
 }
 
+/** The service refused the notification. The request has no principal. The problem does not say which check failed. The response has the no-store headers. */
+@error
+@friendlyName("EmailNotificationRefused")
+model EmailNotificationRefused {
+  ...Forbidden;
+  ...EmailNoStoreHeaders;
+}
+
 /** The resource does not exist. The response has the no-store headers. */
 @error
 @friendlyName("EmailNotFound")
