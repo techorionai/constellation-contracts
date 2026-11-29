@@ -1,0 +1,186 @@
+{
+  "WebhookEndpointCreatedData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "url": "https://a.example"
+        }
+      },
+      {
+        "rule": "bad endpoint ID",
+        "value": {
+          "endpointId": "x"
+        }
+      },
+      {
+        "rule": "missing endpoint ID",
+        "value": {}
+      }
+    ]
+  },
+  "WebhookEndpointUpdatedData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "changedFields": [
+          "url",
+          "filter"
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "empty changedFields",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "changedFields": []
+        }
+      },
+      {
+        "rule": "unknown field",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "changedFields": [
+            "secret"
+          ]
+        }
+      },
+      {
+        "rule": "duplicate field",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "changedFields": [
+            "url",
+            "url"
+          ]
+        }
+      },
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "changedFields": [
+            "url"
+          ],
+          "description": "x"
+        }
+      }
+    ]
+  },
+  "WebhookEndpointDeletedData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "url": "https://a.example"
+        }
+      },
+      {
+        "rule": "bad endpoint ID",
+        "value": {
+          "endpointId": "x"
+        }
+      },
+      {
+        "rule": "missing endpoint ID",
+        "value": {}
+      }
+    ]
+  },
+  "WebhookEndpointEnabledData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "url": "https://a.example"
+        }
+      },
+      {
+        "rule": "bad endpoint ID",
+        "value": {
+          "endpointId": "x"
+        }
+      },
+      {
+        "rule": "missing endpoint ID",
+        "value": {}
+      }
+    ]
+  },
+  "WebhookEndpointDisabledData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "reason": "gone"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown reason",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "reason": "other"
+        }
+      },
+      {
+        "rule": "missing reason",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+        }
+      },
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "reason": "admin",
+          "url": "https://a.example"
+        }
+      }
+    ]
+  },
+  "WebhookEndpointSecretRotatedData": {
+    "valid": [
+      {
+        "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown property",
+        "value": {
+          "endpointId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "secret": "x"
+        }
+      },
+      {
+        "rule": "bad endpoint ID",
+        "value": {
+          "endpointId": "x"
+        }
+      },
+      {
+        "rule": "missing endpoint ID",
+        "value": {}
+      }
+    ]
+  }
+}

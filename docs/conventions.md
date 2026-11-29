@@ -512,6 +512,49 @@ An application gives a `LinkTemplateSet`. A client builds a link from `baseUrl` 
 - A consumer MUST percent-encode each variable value before it puts the value in the template.
 - A consumer MUST compare the host of the final URL with the host of `baseUrl`. If the hosts are not equal, the consumer MUST NOT use the link.
 
+## Outgoing webhooks
+
+The events service sends events to external receivers. An admin registers a webhook endpoint with the operations of `/v1/webhook-endpoints`. The pager and later receivers use the same rules.
+
+### Endpoint URL
+
+- The URL is an absolute URL with the scheme `https`. The scheme `http` is valid only when the operator allows it. The URL has no user info and no fragment. It has a maximum of 2048 characters. A violation gives 422 `invalid_webhook_url`.
+- A URL with an IP literal in a refused range (see "Address rules"), or with the name `localhost` or a name under `.localhost`, gives 422 `webhook_url_refused`. The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
+- The URL can hold a token of the receiver. Each response of the endpoint operations has `Cache-Control: no-store` and `Pragma: no-cache`. An audit entry and an event have no URL.
+- The service makes the secret when it creates the endpoint and when it rotates the secret. The secret has the form `whsec_` and the standard base64 of 32 random bytes. Only the create and rotate responses have it. The service shows it only once.
+
+### Request
+
+- The method is `POST`. The body is the CloudEvent in JSON, as it is on the stream. `Content-Type` is `application/cloudevents+json`.
+- The request has 3 headers of the Standard Webhooks specification:
+  - `webhook-id`: `msg_` and the UUID of the message. The value is the same for each attempt and each replay.
+  - `webhook-timestamp`: the Unix time in seconds of the attempt.
+  - `webhook-signature`: one or more signatures, separated by a space.
+- A signature is `v1,` and the standard base64 of HMAC-SHA256. The key is the base64 decode of the part of the secret after `whsec_`. The signed text is `<webhook-id>.<webhook-timestamp>.<body>`.
+- After a secret rotation, the header has the signatures of the new and the old secret during the grace time. The default is 24 hours. `previousSecretExpiresAt` gives the end.
+- A receiver MUST compare signatures in constant time. A receiver MUST refuse a timestamp more than 5 minutes from its own clock. A receiver MUST delete duplicates by `webhook-id`.
+
+### Delivery rules
+
+- A 2xx status is a success.
+- A 410 status disables the endpoint with the reason `gone`.
+- The service does not follow a redirect. A redirect counts as a failure.
+- Other statuses, time-outs, and connection errors are retried with exponential backoff and jitter. The `Retry-After` header of a 429 or 503 response sets the wait, up to the maximum interval.
+- A delivery older than the maximum age (default 24 hours) becomes `dead`.
+- An endpoint with failures and no success for the disable time (default 72 hours) is disabled with the reason `failing`.
+- The delivery log keeps a delivery for the retention period (default 7 days). It has no response body of the receiver.
+- A replay sets a delivery to `pending` and starts a new age window. The replay keeps the `webhook-id`.
+
+### Address rules
+
+After DNS resolution, the service checks each address at each connection. First, it removes the IPv6 zone. Then it unmaps an IPv4-mapped address (`::ffff:0:0/96`) and an address of the well-known NAT64 prefix (`64:ff9b::/96`) to the embedded IPv4 address. All checks, also the metadata check, use this result. There are 3 groups.
+
+1. Always refused: unspecified (`0.0.0.0`, `::`), loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, `fe80::/10`), multicast (`224.0.0.0/4`, `ff00::/8`), broadcast `255.255.255.255`, `0.0.0.0/8`, `240.0.0.0/4`, the metadata addresses `169.254.169.254`, `fd00:ec2::254`, and `100.100.100.200`, IPv4-compatible `::/96`, 6to4 `2002::/16`, Teredo `2001::/32`, NAT64 local-use `64:ff9b:1::/48`, and site-local `fec0::/10`.
+2. Refused unless the operator allows private targets: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, carrier-grade NAT `100.64.0.0/10`, `fc00::/7`, `198.18.0.0/15`, `192.0.0.0/24`, and the documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, and `2001:db8::/32`.
+3. The operator allow list accepts only loopback, link-local, and group 2 addresses. It never accepts a metadata address. It cannot accept the other addresses of group 1. No setting allows a metadata address.
+
+Group 1 stays refused also when private targets are allowed.
+
 ## Versions and compatible changes
 
 - The release tag has the form `vMAJOR.MINOR.PATCH`. All files have the same version.
