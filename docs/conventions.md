@@ -476,6 +476,7 @@ A service can give a JSON Schema for the `data` of each of its event types. The 
 - Event data has IDs, numbers, status values, and field names. It has no free text and no personal data (for example no subject, name, email, or phone number). Every service can read all event streams. A consumer reads the details with the API and its own scopes.
 - A `Message-ID` header is free text, because it can have a host name or the address of a person. Do not put it in event data. The event `email.inbound.received` has only IDs, numbers, flags, and status values. A consumer reads the headers with the API.
 - An update with no real change writes no event and no audit entry.
+- An event for a revoke has only IDs and a `reason`. The example is `identity.api_token.revoked`. Its data has `tokenId`, `userId`, and `reason` (a closed list). It has no token value, no hash, no name, and no scope. A new `reason` value is a MINOR change. It needs a new registration file before the producer sends it. A consumer must not refuse an event because of an unknown `reason`.
 
 The depth rule is equal in this script, in `constellation-platform-go` (`eventtypes`), and in `constellation-events`:
 
