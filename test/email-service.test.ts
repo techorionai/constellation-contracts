@@ -35,6 +35,16 @@ const expected: [string, string, string, string, string][] = [
   ["Suppressions_lookup", "post", "/v1/suppressions:lookup", "email:suppression:read", "200"],
   ["Suppressions_create", "post", "/v1/suppressions", "email:suppression:write", "201"],
   ["Suppressions_delete", "delete", "/v1/suppressions/{id}", "email:suppression:write", "204"],
+  ["InboundMessages_list", "get", "/v1/inbound-messages", "email:inbound:read", "200"],
+  ["InboundMessages_get", "get", "/v1/inbound-messages/{id}", "email:inbound:read", "200"],
+  ["InboundMessages_getRaw", "get", "/v1/inbound-messages/{id}/raw", "email:inbound:read", "200"],
+  [
+    "InboundMessages_getAttachment",
+    "get",
+    "/v1/inbound-messages/{id}/attachments/{index}",
+    "email:inbound:read",
+    "200",
+  ],
 ];
 
 const providerOp = "ProviderNotifications_receive";
@@ -45,6 +55,7 @@ const queryAllow: Record<string, string[]> = {
   Templates_list: ["pageSize", "pageToken"],
   SenderRules_list: ["pageSize", "pageToken", "app"],
   Suppressions_list: ["pageSize", "pageToken", "reason"],
+  InboundMessages_list: ["pageSize", "pageToken", "receivedFrom", "receivedTo"],
 };
 
 const eventModels = [
@@ -54,6 +65,7 @@ const eventModels = [
   "EmailMessageDeliveredData",
   "EmailMessageBouncedData",
   "EmailMessageComplainedData",
+  "EmailInboundReceivedData",
 ];
 
 interface Operation {
@@ -112,7 +124,7 @@ describe("email service contract", () => {
   // U2
   it("U2: operation IDs, methods, and paths", () => {
     expect(ops.map((o) => o.id).sort()).toEqual([...expected.map((e) => e[0]), providerOp].sort());
-    expect(ops.length).toBe(16);
+    expect(ops.length).toBe(20);
     for (const [id, method, path, , success] of expected) {
       expect(byId[id].method, id).toBe(method);
       expect(byId[id].path, id).toBe(path);
@@ -151,6 +163,7 @@ describe("email service contract", () => {
       const want = [
         ...(o.path.includes("{id}") ? ["path:id"] : []),
         ...(o.path.includes("{provider}") ? ["path:provider"] : []),
+        ...(o.path.includes("{index}") ? ["path:index"] : []),
         ...(queryAllow[o.id] ?? []).map((q) => `query:${q}`),
       ].sort();
       expect(names, o.id).toEqual(want);
@@ -163,12 +176,12 @@ describe("email service contract", () => {
     expect(checkCommon("PermissionManifest")(manifest)).toBe(true);
     expect(manifest.app).toBe("email");
     const keys: string[] = manifest.permissions.map((p: Doc) => p.key);
-    expect(keys).toHaveLength(9);
+    expect(keys).toHaveLength(10);
     for (const key of keys) expect(key.startsWith("email:"), key).toBe(true);
     const roles = Object.fromEntries(
       manifest.defaultRoles.map((r: Doc) => [r.key, r.permissions]),
     );
-    expect(Object.keys(roles).sort()).toEqual(["admin", "sender", "viewer"]);
+    expect(Object.keys(roles).sort()).toEqual(["admin", "inbound_reader", "sender", "viewer"]);
     for (const list of Object.values<string[]>(roles)) {
       for (const key of list) expect(keys).toContain(key);
     }
@@ -235,6 +248,7 @@ describe("email service contract", () => {
       "email.message.delivered",
       "email.message.bounced",
       "email.message.complained",
+      "email.inbound.received",
     ]);
     expect(registration.source).toBe("/email");
     expect(registration.app).toBe("email");
@@ -297,7 +311,7 @@ describe("email service contract", () => {
 
   // U12
   it("U12: no email provider in the contract", async () => {
-    const words = /\b(ses|sns|smtp|aws|amazon|x-amz[a-z-]*)\b/i;
+    const words = /\b(ses|sns|smtp|aws|amazon|s3|x-amz[a-z-]*)\b/i;
     const hits: string[] = [];
     const walk = (node: unknown, path: string): void => {
       if (Array.isArray(node)) {
@@ -459,7 +473,7 @@ describe("email service contract", () => {
     expect(op.description).not.toContain("provider_not_configured");
     expect(op.description).toContain("in this order");
     expect(op.description).toContain("source IP address");
-    expect(op.description).toContain("email:provider-notification:receive");
+    expect(op.description).toContain("email:provider_notification:receive");
     expect(op.description).toContain("older than a configured time window");
     expect(op.responses["403"].description).toBe(
       "The service refused the notification. The request has no principal. The problem does not say which check failed. The response has the no-store headers.",
@@ -473,5 +487,217 @@ describe("email service contract", () => {
     const params = (op.parameters ?? []).map(resolveParam);
     expect(params.filter((p: Doc) => p.in === "header")).toEqual([]);
     expect(params.filter((p: Doc) => p.in === "query")).toEqual([]);
+  });
+
+  // U1b
+  // The CI check "no uncommitted change after npm run build" makes sure that the generated files are current.
+  it("U1b: the generated email files include the inbound additions", () => {
+    expect(doc.components.schemas.EmailInboundReceivedData).toBeDefined();
+    expect(doc.components.schemas.InboundMessage).toBeDefined();
+  });
+
+  // U2b
+  it("U2b: the inbound operations have the scope and the success status", () => {
+    const inbound = expected.filter((e) => e[0].startsWith("InboundMessages_"));
+    expect(inbound).toHaveLength(4);
+    for (const [id, , , scope, success] of inbound) {
+      expect(byId[id].op["x-required-scopes"], id).toEqual([scope]);
+      expect(byId[id].op.responses[success], id).toBeDefined();
+      expect(byId[id].op.responses["404"] !== undefined, id).toBe(id !== "InboundMessages_list");
+    }
+  });
+
+  // U5b
+  it("U5b: path and query parameter details of the inbound operations", () => {
+    const att = byId["InboundMessages_getAttachment"].op.parameters.map(resolveParam);
+    const index = att.find((p: Doc) => p.name === "index");
+    expect(index.schema.type).toBe("integer");
+    expect(index.schema.minimum).toBe(0);
+    expect(index.schema.maximum).toBe(199);
+    const list = byId["InboundMessages_list"].op;
+    const params = list.parameters.map(resolveParam);
+    for (const name of ["receivedFrom", "receivedTo"]) {
+      const p = params.find((q: Doc) => q.name === name);
+      expect(p.schema.type).toBe("string");
+      expect(p.schema.format).toBe("date-time");
+    }
+    for (const word of ["inclusive", "exclusive", "invalid_parameter"]) {
+      expect(list.description, word).toContain(word);
+    }
+  });
+
+  // U6b
+  it("U6b: the download responses", () => {
+    const raw = byId["InboundMessages_getRaw"].op.responses["200"];
+    expect(Object.keys(raw.content)).toEqual(["message/rfc822"]);
+    expect(raw.headers["Content-Disposition"]).toBeDefined();
+    expect(raw.headers["X-Content-Type-Options"].schema.enum).toEqual(["nosniff"]);
+    const att = byId["InboundMessages_getAttachment"].op;
+    expect(Object.keys(att.responses["200"].content)).toEqual(["application/octet-stream"]);
+    expect(att.responses["200"].headers["Content-Disposition"]).toBeDefined();
+    expect(att.responses["200"].headers["X-Content-Type-Options"].schema.enum).toEqual(["nosniff"]);
+    expect(att.description).toContain("attachment_not_found");
+    for (const word of ["path", "control character", "RFC 8187", "\p{Cf}", "\p{Zl}", "leading dots", "reserved device name", "verdicts.virus"]) {
+      expect(att.description, word).toContain(word);
+    }
+  });
+
+  // U7b
+  it("U7b: examples of InboundMessage and InboundMessageSummary", () => {
+    const message = check("InboundMessage");
+    const summary = check("InboundMessageSummary");
+    const verdicts = { spam: "pass", virus: "pass", spf: "pass", dkim: "pass", dmarc: "none" };
+    const addr = { address: "a@example.com", name: "Ada" };
+    const base = {
+      id: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      receivedAt: "2026-01-01T00:00:00Z",
+      recipients: ["help@example.com"],
+      from: [addr],
+      autoSubmitted: false,
+      verdicts,
+      sizeBytes: 100,
+      textTruncated: false,
+      htmlTruncated: false,
+      attachments: [],
+    };
+    const many = (n: number) => Array.from({ length: n }, () => addr);
+    expect(message(base)).toBe(true);
+    expect(message({ ...base, from: [] })).toBe(true);
+    expect(message({ ...base, from: many(2) })).toBe(true);
+    expect(message({ ...base, from: many(101) })).toBe(false);
+    expect(message({ ...base, subject: "a\nb" })).toBe(false);
+    expect(message({ ...base, to: many(101) })).toBe(false);
+    expect(message({ ...base, sizeBytes: -1 })).toBe(false);
+    for (const [name, value] of [
+      ["bidi in subject", "a\u202Eb"],
+      ["zero width in subject", "a\u200Bb"],
+      ["C1 in subject", "a\u0085b"],
+      ["U+2028 in subject", "a\u2028b"],
+    ]) {
+      expect(message({ ...base, subject: value }), name).toBe(false);
+    }
+    expect(message({ ...base, subject: "Grüße 日本" })).toBe(true);
+    const att = { index: 0, contentType: "application/pdf", sizeBytes: 1, inline: false };
+    const withName = (filename: string) => message({ ...base, attachments: [{ ...att, filename }] });
+    for (const bad of ["..", ".", "../../etc/cron.d/x", "C:\\Windows\\x.exe", "invoice\u202Efdp.exe", 'a"b', "a.", "a ", ".hidden", "a\u0085b"]) {
+      expect(withName(bad), bad).toBe(false);
+    }
+    for (const good of ["invoice.pdf", "a", "report 2026.final.txt", "日本.txt"]) expect(withName(good), good).toBe(true);
+    const withType = (contentType: string) => message({ ...base, attachments: [{ ...att, contentType }] });
+    for (const good of ["application/pdf", "image/svg+xml", "text/html"]) expect(withType(good), good).toBe(true);
+    for (const bad of ["text/html	", "Text/HTML", "text/html; charset=utf-8", "noslash", "a b/c"]) {
+      expect(withType(bad), bad).toBe(false);
+    }
+    const big = (n: number) => "a".repeat(n);
+    expect(message({ ...base, text: big(2097152), html: big(2097152) })).toBe(true);
+    expect(message({ ...base, text: big(2097153) })).toBe(false);
+    expect(message({ ...base, html: big(2097153) })).toBe(false);
+    const item = {
+      id: base.id,
+      receivedAt: base.receivedAt,
+      recipientCount: 1,
+      sizeBytes: 0,
+      attachmentCount: 0,
+      isReply: false,
+      autoSubmitted: false,
+      verdicts,
+    };
+    expect(summary(item)).toBe(true);
+    const props = Object.keys(doc.components.schemas.InboundMessageSummary.properties);
+    for (const name of ["subject", "from", "to", "cc", "recipients"]) expect(props).not.toContain(name);
+    expect(summary({ ...item, sizeBytes: -1 })).toBe(false);
+  });
+
+  // U8b
+  it("U8b: the verdict values", () => {
+    expect(doc.components.schemas.InboundVerdict.enum).toEqual([
+      "pass",
+      "fail",
+      "gray",
+      "none",
+      "unavailable",
+    ]);
+  });
+
+  // U9b
+  it("U9b: inbound event data examples", () => {
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "email.inbound.received");
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(entry.dataSchema);
+    const base = {
+      inboundMessageId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      recipientCount: 1,
+      sizeBytes: 0,
+      attachmentCount: 0,
+      hasText: true,
+      hasHtml: false,
+      isReply: false,
+      autoSubmitted: false,
+      verdicts: { spam: "pass", virus: "pass", spf: "none", dkim: "none", dmarc: "fail" },
+    };
+    const cases: [string, Doc, boolean][] = [
+      ["base", base, true],
+      ["100 recipients", { ...base, recipientCount: 100 }, true],
+      ["200 attachments", { ...base, attachmentCount: 200 }, true],
+      ["0 recipients", { ...base, recipientCount: 0 }, false],
+      ["101 recipients", { ...base, recipientCount: 101 }, false],
+      ["201 attachments", { ...base, attachmentCount: 201 }, false],
+      ["negative size", { ...base, sizeBytes: -1 }, false],
+      ["unknown verdict", { ...base, verdicts: { ...base.verdicts, spam: "bad" } }, false],
+      ["from", { ...base, from: "a@example.com" }, false],
+      ["subject", { ...base, subject: "x" }, false],
+      ["messageIdHeader", { ...base, messageIdHeader: "<a@b>" }, false],
+    ];
+    for (const [name, value, ok] of cases) expect(validate(value), name).toBe(ok);
+  });
+
+  // U10b
+  it("U10b: the doc text of the inbound event", () => {
+    const data = doc.components.schemas.EmailInboundReceivedData.description;
+    expect(data).toContain("stored and parsed");
+    expect(data).toContain("virus verdict `fail`");
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "email.inbound.received");
+    expect(entry.description).toContain("stored and parsed");
+    expect(entry.description).toContain("virus verdict `fail`");
+  });
+
+  // U11b
+  it("U11b: the inbound roles", () => {
+    const roles = Object.fromEntries(manifest.defaultRoles.map((r: Doc) => [r.key, r.permissions]));
+    expect(roles.inbound_reader).toEqual(["email:inbound:read"]);
+    expect(roles.admin).toContain("email:inbound:read");
+    expect(roles.viewer).not.toContain("email:inbound:read");
+  });
+
+  // U12b
+  it("U12b: the doc text of the provider notification operation", () => {
+    const text = byId[providerOp].op.description;
+    expect(text).toContain("email:provider_notification:receive");
+    expect(text).toContain("inbound message");
+    expect(text).toContain("kind of change");
+    expect(text).not.toContain("email:provider-notification:receive");
+    expect(text).toContain("configured source of the configured account");
+    expect(text).toContain("configured store location");
+  });
+
+  // U13b
+  it("U13b: the doc text of the inbound read operations", () => {
+    for (const [id] of expected.filter((e) => e[0].startsWith("InboundMessages_"))) {
+      const text = byId[id].op.description;
+      expect(text, id).toContain("stored and parsed");
+      if (id !== "InboundMessages_list") expect(text, id).toContain("inbound_message_not_found");
+    }
+  });
+
+  // U14b
+  it("U14b: each audit action text matches the audit writer pattern", () => {
+    const pattern = /^(?:[a-z][a-z0-9_]*:[a-z][a-z0-9_]*:[a-z][a-z0-9_]*|identity:admin)$/;
+    for (const o of ops) {
+      const found = [...String(o.op.description ?? "").matchAll(/action `([^`]*)`/g)];
+      for (const m of found) expect(m[1], o.id).toMatch(pattern);
+    }
+    expect(String(byId[providerOp].op.description)).toMatch(/action `email:provider_notification:receive`/);
+    for (const [id] of expected.filter((e) => e[0].startsWith("InboundMessages_"))) {
+      expect(String(byId[id].op.description ?? ""), id).toContain("email:inbound_message:read");
+    }
   });
 });

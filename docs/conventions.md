@@ -387,6 +387,14 @@ An operation that sends a message can accept the optional request header `Idempo
 - Producers must remove or escape control characters and bidirectional control characters in free text.
 - The operation sets `Content-Disposition` to an `attachment` value and `X-Content-Type-Options` to `nosniff`. The response models declare both headers, and the generated file shows them.
 
+## Binary download responses
+
+- A binary operation has a body of type `bytes` and an explicit content type. The response models declare the content type and the headers below.
+- The operation sets `Content-Disposition` to an `attachment` value and `X-Content-Type-Options` to `nosniff`.
+- Content from a third party uses the content type `application/octet-stream`. The declared type of the sender is only in a metadata field. A consumer must not use it as the content type of a response. A browser must not render the content.
+- A file name from a third party has a safe form. The service deletes each path part (all text up to the last slash or backslash), each control character, each format character, each line or paragraph separator, and each `"`. The service removes leading dots and trailing dots and spaces. If no text remains, or the name is only dots or a reserved device name (for example `CON`), the service uses a fixed name. The schema of the name field has a pattern that excludes these characters. `filename*` uses the RFC 8187 encoding (RFC 6266).
+- The doc comment of the operation gives the file name rule. The email inbound operations are an example.
+
 ## Keys and limits
 
 | Type | Pattern | Maximum length | Example |
@@ -465,6 +473,7 @@ A service can give a JSON Schema for the `data` of each of its event types. The 
 - A UUID field uses the type `EventResourceId`: `@format("uuid")` and a lowercase pattern in RE2 syntax. Do not reuse `LinkTemplate` or `LinkTemplateSet` in event data. Their patterns use look-ahead.
 - A list of changed field names has `@JsonSchema.uniqueItems`.
 - Event data has IDs, numbers, status values, and field names. It has no free text and no personal data (for example no subject, name, email, or phone number). Every service can read all event streams. A consumer reads the details with the API and its own scopes.
+- A `Message-ID` header is free text, because it can have a host name or the address of a person. Do not put it in event data. The event `email.inbound.received` has only IDs, numbers, flags, and status values. A consumer reads the headers with the API.
 - An update with no real change writes no event and no audit entry.
 
 The depth rule is equal in this script, in `constellation-platform-go` (`eventtypes`), and in `constellation-events`:
