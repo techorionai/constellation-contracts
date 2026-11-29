@@ -35,7 +35,27 @@ const expected: [string, string, string, string, string][] = [
   ["EventTypeRegistrations_get", "get", "/v1/event-type-registrations/{app}", "RegisteredEventTypes", "events:catalog:read"],
   ["EventTypes_list", "get", "/v1/event-types", "CatalogEventTypePage", "events:catalog:read"],
   ["EventTypes_get", "get", "/v1/event-types/{type}", "CatalogEventType", "events:catalog:read"],
+  ["WebhookEndpoints_create", "post", "/v1/webhook-endpoints", "WebhookEndpointWithSecret", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_list", "get", "/v1/webhook-endpoints", "WebhookEndpointPage", "events:webhook_endpoint:read"],
+  ["WebhookEndpoints_get", "get", "/v1/webhook-endpoints/{id}", "WebhookEndpoint", "events:webhook_endpoint:read"],
+  ["WebhookEndpoints_update", "patch", "/v1/webhook-endpoints/{id}", "WebhookEndpoint", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_delete", "delete", "/v1/webhook-endpoints/{id}", "", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_enable", "post", "/v1/webhook-endpoints/{id}/enable", "WebhookEndpoint", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_disable", "post", "/v1/webhook-endpoints/{id}/disable", "WebhookEndpoint", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_rotateSecret", "post", "/v1/webhook-endpoints/{id}/rotate-secret", "WebhookEndpointWithSecret", "events:webhook_endpoint:write"],
+  ["WebhookDeliveries_list", "get", "/v1/webhook-endpoints/{id}/deliveries", "WebhookDeliveryPage", "events:webhook_delivery:read"],
+  ["WebhookDeliveries_get", "get", "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}", "WebhookDeliveryDetail", "events:webhook_delivery:read"],
+  ["WebhookDeliveries_replay", "post", "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay", "WebhookDelivery", "events:webhook_delivery:replay"],
+  ["WebhookDeliveries_replayRange", "post", "/v1/webhook-endpoints/{id}/deliveries/replay", "WebhookReplayResult", "events:webhook_delivery:replay"],
 ];
+
+/** Success status of the operations that do not give 200. */
+const successStatus: Record<string, string> = {
+  WebhookEndpoints_create: "201",
+  WebhookEndpoints_delete: "204",
+  WebhookDeliveries_replay: "202",
+  WebhookDeliveries_replayRange: "202",
+};
 
 interface Operation {
   id: string;
@@ -96,7 +116,12 @@ describe("events service contract", () => {
       expect(found.method, id).toBe(method);
       expect(found.path, id).toBe(path);
       expect(found.op["x-required-scopes"], id).toEqual([scope]);
-      const ok = found.op.responses["200"].content["application/json"].schema;
+      const status = successStatus[id] ?? "200";
+      if (status === "204") {
+        expect(found.op.responses["204"], id).toBeDefined();
+        continue;
+      }
+      const ok = found.op.responses[status].content["application/json"].schema;
       expect(ok, id).toEqual({ $ref: `#/components/schemas/${schema}` });
     }
   });
@@ -289,6 +314,7 @@ describe("events service contract", () => {
     expect(manifest.defaultRoles.map((r: Doc) => r.key).sort()).toEqual([
       "producer",
       "reader",
+      "webhook_admin",
     ]);
     for (const role of manifest.defaultRoles) {
       for (const permission of role.permissions) {

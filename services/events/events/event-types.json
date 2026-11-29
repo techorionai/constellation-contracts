@@ -1,0 +1,32 @@
+[
+  {
+    "type": "events.webhook_endpoint.created",
+    "description": "A webhook endpoint was created.",
+    "data": "WebhookEndpointCreatedData"
+  },
+  {
+    "type": "events.webhook_endpoint.updated",
+    "description": "The URL, the description, the event types, or the filter of a webhook endpoint changed.",
+    "data": "WebhookEndpointUpdatedData"
+  },
+  {
+    "type": "events.webhook_endpoint.deleted",
+    "description": "A webhook endpoint was deleted.",
+    "data": "WebhookEndpointDeletedData"
+  },
+  {
+    "type": "events.webhook_endpoint.enabled",
+    "description": "A webhook endpoint was enabled.",
+    "data": "WebhookEndpointEnabledData"
+  },
+  {
+    "type": "events.webhook_endpoint.disabled",
+    "description": "A webhook endpoint was disabled by an admin or by the service.",
+    "data": "WebhookEndpointDisabledData"
+  },
+  {
+    "type": "events.webhook_endpoint.secret_rotated",
+    "description": "The secret of a webhook endpoint was rotated.",
+    "data": "WebhookEndpointSecretRotatedData"
+  }
+]
