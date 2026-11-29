@@ -40,13 +40,13 @@ const expected: [string, string, string, string, string][] = [
   ["WebhookEndpoints_get", "get", "/v1/webhook-endpoints/{id}", "WebhookEndpoint", "events:webhook_endpoint:read"],
   ["WebhookEndpoints_update", "patch", "/v1/webhook-endpoints/{id}", "WebhookEndpoint", "events:webhook_endpoint:write"],
   ["WebhookEndpoints_delete", "delete", "/v1/webhook-endpoints/{id}", "", "events:webhook_endpoint:write"],
-  ["WebhookEndpoints_enable", "post", "/v1/webhook-endpoints/{id}:enable", "WebhookEndpoint", "events:webhook_endpoint:write"],
-  ["WebhookEndpoints_disable", "post", "/v1/webhook-endpoints/{id}:disable", "WebhookEndpoint", "events:webhook_endpoint:write"],
-  ["WebhookEndpoints_rotateSecret", "post", "/v1/webhook-endpoints/{id}:rotate-secret", "WebhookEndpointWithSecret", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_enable", "post", "/v1/webhook-endpoints/{id}/enable", "WebhookEndpoint", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_disable", "post", "/v1/webhook-endpoints/{id}/disable", "WebhookEndpoint", "events:webhook_endpoint:write"],
+  ["WebhookEndpoints_rotateSecret", "post", "/v1/webhook-endpoints/{id}/rotate-secret", "WebhookEndpointWithSecret", "events:webhook_endpoint:write"],
   ["WebhookDeliveries_list", "get", "/v1/webhook-endpoints/{id}/deliveries", "WebhookDeliveryPage", "events:webhook_delivery:read"],
   ["WebhookDeliveries_get", "get", "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}", "WebhookDeliveryDetail", "events:webhook_delivery:read"],
-  ["WebhookDeliveries_replay", "post", "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}:replay", "WebhookDelivery", "events:webhook_delivery:replay"],
-  ["WebhookDeliveries_replayRange", "post", "/v1/webhook-endpoints/{id}/deliveries:replay", "WebhookReplayResult", "events:webhook_delivery:replay"],
+  ["WebhookDeliveries_replay", "post", "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay", "WebhookDelivery", "events:webhook_delivery:replay"],
+  ["WebhookDeliveries_replayRange", "post", "/v1/webhook-endpoints/{id}/deliveries/replay", "WebhookReplayResult", "events:webhook_delivery:replay"],
 ];
 
 /** Success status of the operations that do not give 200. */

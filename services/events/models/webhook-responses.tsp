@@ -117,10 +117,12 @@ alias WebhookCommonErrors =
   | WebhookInternalServerError
   | WebhookServiceUnavailable;
 
-/** A 202 response. */
+/** A 202 response with the no-store headers. */
 model WebhookAccepted<T> {
   /** Status of the response. */
   @statusCode statusCode: 202;
+
+  ...WebhookNoStoreHeaders;
 
   /** The accepted result. */
   @body body: T;

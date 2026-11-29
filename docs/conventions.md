@@ -516,12 +516,29 @@ An application gives a `LinkTemplateSet`. A client builds a link from `baseUrl` 
 
 The events service sends events to external receivers. An admin registers a webhook endpoint with the operations of `/v1/webhook-endpoints`. The pager and later receivers use the same rules.
 
+### Operations
+
+- Each operation of `/v1/webhook-endpoints`, also the delivery and replay operations, needs a token with the single audience `events`. An array of audiences, even `["events"]`, gives 401. This stops the use of a token that was issued for more than one audience.
+- Each operation that writes (create, update, delete, enable, disable, rotate the secret, and the 2 replays) writes an audit entry. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+- Each response of these operations, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`. The delivery log operations are included, because a delivery has the full event with its `data`.
+- The routes have one wildcard for each path segment. A verb is a path segment (`/{id}/enable`), so the Go `net/http` router accepts the routes.
+
 ### Endpoint URL
 
 - The URL is an absolute URL with the scheme `https`. The scheme `http` is valid only when the operator allows it. The URL has no user info and no fragment. It has a maximum of 2048 characters. A violation gives 422 `invalid_webhook_url`.
+- The host is a DNS name or a canonical IP literal. The service refuses all other forms with 422 `invalid_webhook_url`. A canonical IPv4 literal has 4 decimal parts of 0 to 255, with no leading zero. A canonical IPv6 literal is in brackets and has no zone. The service refuses a decimal form (`2130706433`), a hexadecimal form (`0x7f000001`), an octal form (`0177.0.0.1`), a short form (`127.1`), and a host name with a last label that has only digits or starts with `0x`. The service lower-cases the host and removes one final dot before it checks the host.
 - A URL with an IP literal in a refused range (see "Address rules"), or with the name `localhost` or a name under `.localhost`, gives 422 `webhook_url_refused`. The service accepts `localhost` and names under `.localhost` only when `127.0.0.1` is in the operator allow list.
-- The URL can hold a token of the receiver. Each response of the endpoint operations has `Cache-Control: no-store` and `Pragma: no-cache`. An audit entry and an event have no URL.
+- The URL can hold a token of the receiver. A holder of `events:webhook_endpoint:read` gets the full URL from get and list. An audit entry and an event have no URL. No log record, span attribute, metric label, or error body has the URL. This includes the attributes `url.full` and `http.url`, and the URL in an error message of the HTTP client.
 - The service makes the secret when it creates the endpoint and when it rotates the secret. The secret has the form `whsec_` and the standard base64 of 32 random bytes. Only the create and rotate responses have it. The service shows it only once.
+- The service stores the secret and the previous secret with envelope encryption. No log record, span attribute, metric label, audit entry, event, or error body has the secret or the previous secret. The `WebhookEndpoint` model of get and list never has a `secret`.
+
+### CEL filter
+
+- The filter has a maximum of 4096 bytes. The service uses the standard CEL macros and functions, with no extension library.
+- The compile step has a parser recursion limit (default 32) and a result type of `bool` or `dyn`. A filter that does not compile gives 422 `invalid_filter`.
+- The evaluation has a runtime cost limit (default 10000) and a time limit (default 100 milliseconds).
+- An evaluation error is not a match. An error is a cost limit, the time limit, a missing key, or a result that is not a `bool`. The event is not sent to the endpoint. The service counts the error in a metric. It does not stop the other endpoints.
+- A log record of an evaluation error has the endpoint ID and the revision only. It has no URL and no event data.
 
 ### Request
 
@@ -537,6 +554,9 @@ The events service sends events to external receivers. An admin registers a webh
 ### Delivery rules
 
 - A 2xx status is a success.
+- The outbound client has a connect time limit (default 5 seconds), a TLS handshake time limit (default 5 seconds), a response header time limit (default 10 seconds), and a total time limit (default 15 seconds). A time-out is a failure.
+- The client reads a maximum of 64 KiB of the response body and discards it. It closes the connection if the body is longer.
+- The connection uses TLS 1.2 or later. The client verifies the certificate chain and the host name with the system roots. A TLS error is a failure with the kind `tls`. No setting turns the verification off.
 - A 410 status disables the endpoint with the reason `gone`.
 - The service does not follow a redirect. A redirect counts as a failure.
 - Other statuses, time-outs, and connection errors are retried with exponential backoff and jitter. The `Retry-After` header of a 429 or 503 response sets the wait, up to the maximum interval.
@@ -547,11 +567,11 @@ The events service sends events to external receivers. An admin registers a webh
 
 ### Address rules
 
-After DNS resolution, the service checks each address at each connection. First, it removes the IPv6 zone. Then it unmaps an IPv4-mapped address (`::ffff:0:0/96`) and an address of the well-known NAT64 prefix (`64:ff9b::/96`) to the embedded IPv4 address. All checks, also the metadata check, use this result. There are 3 groups.
+The check runs in the dialer, on the socket address of each connection, after DNS resolution and for each address that the dialer tries. The service does no second resolution after the check. The outbound client uses no HTTP proxy and ignores `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. For each address, the service first removes the IPv6 zone. Then it unmaps an IPv4-mapped address (`::ffff:0:0/96`) and an address of the well-known NAT64 prefix (`64:ff9b::/96`) to the embedded IPv4 address. All checks, also the metadata check, use this result. There are 3 groups.
 
-1. Always refused: unspecified (`0.0.0.0`, `::`), loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, `fe80::/10`), multicast (`224.0.0.0/4`, `ff00::/8`), broadcast `255.255.255.255`, `0.0.0.0/8`, `240.0.0.0/4`, the metadata addresses `169.254.169.254`, `fd00:ec2::254`, and `100.100.100.200`, IPv4-compatible `::/96`, 6to4 `2002::/16`, Teredo `2001::/32`, NAT64 local-use `64:ff9b:1::/48`, and site-local `fec0::/10`.
+1. Always refused: unspecified (`0.0.0.0`, `::`), loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, `fe80::/10`), multicast (`224.0.0.0/4`, `ff00::/8`), broadcast `255.255.255.255`, `0.0.0.0/8`, `240.0.0.0/4`, the metadata addresses, IPv4-compatible `::/96` (but not `::1`, which is loopback), 6to4 `2002::/16`, Teredo `2001::/32`, NAT64 local-use `64:ff9b:1::/48`, site-local `fec0::/10`, the discard prefix `100::/64`, the deprecated 6to4 relay anycast `192.88.99.0/24`, and the deprecated ORCHID prefix `2001:10::/28`. The metadata addresses are `169.254.169.254` (AWS, Google Cloud, Azure, and others), `169.254.170.2` (Amazon ECS), `169.254.170.23` (Amazon EKS Pod Identity), `fd00:ec2::254` and `fd00:ec2::23` (AWS), `100.100.100.200` (Alibaba Cloud), `168.63.129.16` (Azure), and `192.0.0.192` (Oracle Cloud).
 2. Refused unless the operator allows private targets: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, carrier-grade NAT `100.64.0.0/10`, `fc00::/7`, `198.18.0.0/15`, `192.0.0.0/24`, and the documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, and `2001:db8::/32`.
-3. The operator allow list accepts only loopback, link-local, and group 2 addresses. It never accepts a metadata address. It cannot accept the other addresses of group 1. No setting allows a metadata address.
+3. The operator allow list accepts only loopback (`127.0.0.0/8` and `::1`), link-local (`169.254.0.0/16` and `fe80::/10`), and group 2 addresses. It never accepts a metadata address, also if the metadata address is in a group 2 range or in a link-local range. It cannot accept the other addresses of group 1. No setting allows a metadata address.
 
 Group 1 stays refused also when private targets are allowed.
 

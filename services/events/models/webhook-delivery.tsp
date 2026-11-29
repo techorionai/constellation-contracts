@@ -1,4 +1,5 @@
 import "@typespec/http";
+import "@typespec/json-schema";
 
 using Http;
 using Constellation.Common;
@@ -44,12 +45,17 @@ model WebhookDelivery {
   endpointId: ResourceId;
 
   /** Value of the header `webhook-id`: `msg_` and the UUID of the message. */
+  @pattern("^msg_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
   messageId: string;
 
   /** ID of the event (`id` of the CloudEvent). */
+  @minLength(1)
+  @maxLength(128)
   eventId: string;
 
   /** `source` of the event. */
+  @minLength(1)
+  @maxLength(256)
   eventSource: string;
 
   /** Type of the event. */
@@ -62,12 +68,15 @@ model WebhookDelivery {
   status: WebhookDeliveryStatus;
 
   /** Count of the attempts. */
+  @minValue(0)
   attemptCount: int32;
 
   /** Time of the next attempt. Absent if no attempt is planned. */
   nextAttemptAt?: utcDateTime;
 
   /** HTTP status of the last attempt. Absent if the last attempt had no response. */
+  @minValue(100)
+  @maxValue(599)
   lastStatusCode?: int32;
 
   /** Kind of the error of the last attempt. Absent if the last attempt had no error. */
@@ -95,6 +104,8 @@ model WebhookAttempt {
   durationMs: int32;
 
   /** HTTP status. Absent if the attempt had no response. */
+  @minValue(100)
+  @maxValue(599)
   statusCode?: int32;
 
   /** Kind of the error. Absent if the attempt had no error. */
@@ -113,7 +124,10 @@ model WebhookDeliveryDetail {
   @maxItems(100)
   attempts: WebhookAttempt[];
 
-  /** The event as the service sends it. */
+  /**
+   * The event as the service sends it. It has the `data` of the event, which can hold personal data.
+   * A holder of `events:webhook_delivery:read` gets the `data` of each event of the endpoint.
+   */
   event: CloudEventEnvelope;
 }
 
@@ -123,11 +137,11 @@ model WebhookDeliveryFilters {
   /** Show only deliveries with this status. */
   @query status?: WebhookDeliveryStatus;
 
-  /** Show only deliveries with `createdAt` at or after this time. */
-  @query createdFrom?: utcDateTime;
+  /** Show only deliveries with `createdAt` at or after this time (inclusive). It filters `createdAt`. */
+  @query from?: utcDateTime;
 
-  /** Show only deliveries with `createdAt` before this time. */
-  @query createdTo?: utcDateTime;
+  /** Show only deliveries with `createdAt` before this time (exclusive). It filters `createdAt`. */
+  @query to?: utcDateTime;
 }
 
 /** One page of deliveries. */
@@ -152,6 +166,7 @@ model WebhookReplayRange {
   /** Statuses to replay. */
   @minItems(1)
   @maxItems(2)
+  @TypeSpec.JsonSchema.uniqueItems
   statuses?: WebhookReplayStatus[] = #["dead"];
 }
 

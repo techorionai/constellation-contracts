@@ -11,7 +11,7 @@
     },
     {
       "key": "events:webhook_endpoint:read",
-      "description": "Read the webhook endpoints."
+      "description": "Read the webhook endpoints. The response has the URL of each receiver, which can hold a token."
     },
     {
       "key": "events:webhook_endpoint:write",
@@ -19,7 +19,7 @@
     },
     {
       "key": "events:webhook_delivery:read",
-      "description": "Read the delivery log of webhook endpoints."
+      "description": "Read the delivery log of webhook endpoints. The response has the full event with its data."
     },
     {
       "key": "events:webhook_delivery:replay",

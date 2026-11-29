@@ -99,7 +99,9 @@ describe("events service webhook operations", () => {
     expect(validate({ ...base, secret: `whsec_${"a-_".repeat(14)}a=` })).toBe(false);
     expect(validate({ ...base, secret: `whsec_${"A".repeat(43)}` })).toBe(false);
     expect(validate(base)).toBe(false);
-    expect(check("WebhookEndpoint")({ ...base, secret: `whsec_${body}` })).toBe(true);
+    // R23: a read response must not have a secret.
+    expect(check("WebhookEndpoint")(base)).toBe(true);
+    expect(check("WebhookEndpoint")({ ...base, secret: `whsec_${body}` })).toBe(false);
     expect(doc.components.schemas.WebhookSecret.pattern).toBe("^whsec_[A-Za-z0-9+/]{43}=$");
   });
 
@@ -125,8 +127,10 @@ describe("events service webhook operations", () => {
   });
 
   // U5
-  it("U5: the endpoint operations have the no-store headers in each response", () => {
-    for (const id of endpointOps) {
+  it("U5: the webhook operations have the no-store headers in each response", () => {
+    const ids = Object.keys(byId).filter((id) => id.startsWith("Webhook"));
+    expect(ids.length).toBe(endpointOps.length + 4);
+    for (const id of ids) {
       for (const [status, response] of Object.entries<Doc>(byId[id].responses)) {
         const headers = response.headers ?? {};
         expect(headers["Cache-Control"]?.schema?.enum, `${id} ${status}`).toEqual(["no-store"]);
@@ -165,9 +169,13 @@ describe("events service webhook operations", () => {
   it("U7: parameters of WebhookDeliveries_list", () => {
     const list = params("WebhookDeliveries_list");
     const names = list.map((p) => p.name);
-    for (const name of ["pageToken", "pageSize", "status", "createdFrom", "createdTo"]) {
+    for (const name of ["pageToken", "pageSize", "status", "from", "to"]) {
       expect(names).toContain(name);
     }
+    expect(names).not.toContain("createdFrom");
+    expect(byId["WebhookDeliveries_list"].description).toContain(
+      "A `from` that is not before `to` gives 400 `invalid_parameter`",
+    );
     const size = list.find((p) => p.name === "pageSize");
     expect(size.schema.minimum).toBe(1);
     expect(size.schema.maximum).toBe(200);
@@ -310,6 +318,7 @@ describe("events service webhook operations", () => {
     expect(validate(range)).toBe(true);
     expect(validate({ ...range, statuses: ["dead", "succeeded"] })).toBe(true);
     expect(validate({ ...range, statuses: ["pending"] })).toBe(false);
+    expect(validate({ ...range, statuses: ["dead", "dead"] })).toBe(false);
     expect(validate({ from: range.from })).toBe(false);
     const text: string = byId["WebhookDeliveries_replayRange"].description;
     for (const rule of [
@@ -331,6 +340,35 @@ describe("events service webhook operations", () => {
     expect(size.schema.maximum).toBe(200);
   });
 
+  // R4, R10, R12, R13 (checks of the review fixes)
+  it("R10: no route has a parameter and a verb in one path segment", () => {
+    for (const path of Object.keys(doc.paths)) {
+      for (const segment of path.split("/")) {
+        if (segment.includes("{")) expect(segment, path).toMatch(/^{[A-Za-z]+}$/);
+      }
+    }
+  });
+
+  it("R12: limits of the delivery models", () => {
+    const delivery = doc.components.schemas.WebhookDelivery.properties;
+    expect(delivery.attemptCount.minimum).toBe(0);
+    expect(delivery.lastStatusCode.minimum).toBe(100);
+    expect(delivery.lastStatusCode.maximum).toBe(599);
+    expect(doc.components.schemas.WebhookAttempt.properties.statusCode.maximum).toBe(599);
+    const message = new RegExp(delivery.messageId.pattern);
+    expect(message.test("msg_0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88")).toBe(true);
+    expect(message.test("0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88")).toBe(false);
+    expect(delivery.eventId.maxLength).toBe(128);
+    expect(doc.components.schemas.WebhookReplayRange.properties.statuses.uniqueItems).toBe(true);
+  });
+
+  it("R13: the endpoint types and the event types agree", async () => {
+    const schemas = doc.components.schemas;
+    expect(schemas.ResourceId.pattern).toBe(schemas.EventResourceId.pattern);
+    expect(schemas.ResourceId.format).toBe(schemas.EventResourceId.format);
+    expect(schemas.WebhookDisabledReason.enum).toEqual(schemas.WebhookEndpointDisabledReason.enum);
+  });
+
   // U11 (docs rules of the section "Outgoing webhooks")
   it("U11: the conventions give the delivery rules", async () => {
     const text = await readFile(join(root, "docs", "conventions.md"), "utf8");
@@ -348,8 +386,25 @@ describe("events service webhook operations", () => {
       "64:ff9b::/96",
       "410",
       "redirect",
+      "168.63.129.16",
+      "192.0.0.192",
+      "169.254.170.2",
+      "169.254.170.23",
+      "fd00:ec2::23",
+      "envelope encryption",
+      "url.full",
+      "single audience",
+      "parser recursion limit",
+      "runtime cost limit",
+      "evaluation error is not a match",
+      "no HTTP proxy",
+      "64 KiB",
+      "TLS 1.2",
+      "canonical IP literal",
     ]) {
-      expect(section, word).toContain(word);
+      expect(section.toLowerCase(), word).toContain(word.toLowerCase());
     }
+    // R3: test/docs.test.ts compiles each tsp example block of the file. This section has none.
+    expect(section).not.toContain("```tsp example");
   });
 });

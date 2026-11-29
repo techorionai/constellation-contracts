@@ -1,6 +1,8 @@
 import "@typespec/http";
 import "@typespec/json-schema";
+import "@typespec/openapi";
 
+using OpenAPI;
 using Constellation.Common;
 
 namespace Constellation.Events;
@@ -16,13 +18,16 @@ union WebhookDisabledReason {
 /**
  * A webhook endpoint. The service sends the selected events to its URL.
  * The `url` can hold a token of the receiver. Each response with this model has the no-store headers.
+ * The get and list operations return the `url` to a holder of `events:webhook_endpoint:read`.
+ * This model never has the `secret`. A response of get or list with a `secret` is not valid.
  */
 @friendlyName("WebhookEndpoint")
+@extension("not", #{ properties: #{ secret: #{} }, required: #["secret"] })
 model WebhookEndpoint {
   /** ID of the endpoint. */
   id: ResourceId;
 
-  /** URL of the receiver. It has the form `https://` and a host. */
+  /** URL of the receiver. It has the form `https://` and a host. It can hold a token of the receiver. The service returns it in full to a holder of `events:webhook_endpoint:read`. */
   @minLength(1)
   @maxLength(2048)
   url: string;
@@ -37,7 +42,10 @@ model WebhookEndpoint {
   @TypeSpec.JsonSchema.uniqueItems
   eventTypes: EventType[];
 
-  /** CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`. */
+  /**
+   * CEL filter over the event. The service limits it to 4096 bytes. An event is sent only if the result is `true`.
+   * The limits of the parser, the cost, and the time, and the rule for an evaluation error, are in "CEL filter" of "Outgoing webhooks" in `docs/conventions.md`.
+   */
   @minLength(1)
   @maxLength(4096)
   filter?: string;
