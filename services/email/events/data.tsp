@@ -140,6 +140,7 @@ model EmailMessageComplainedData {
 /**
  * Data of the event `email.inbound.received`. The service stored and parsed an inbound message.
  * The service publishes the event only for a message that it stored and parsed, and that has no virus verdict `fail`.
+ * The service publishes the event for each virus verdict other than `fail`. A consumer checks `verdicts.virus` after it reads the message.
  * The data has no address, no subject, no header value, no `Message-ID`, and no content.
  * A consumer reads the message with `InboundMessages_get` and the scope `email:inbound:read`.
  */
