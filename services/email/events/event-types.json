@@ -31,7 +31,7 @@
   },
   {
     "type": "email.inbound.received",
-    "description": "The service stored and parsed an inbound message.",
+    "description": "The service stored and parsed an inbound message. The service gives no event for a message that it cannot copy or parse, or that has the virus verdict `fail`.",
     "data": "EmailInboundReceivedData"
   }
 ]

@@ -18,6 +18,7 @@ paths:
         `receivedFrom` is inclusive. `receivedTo` is exclusive. A `receivedFrom` that is not before `receivedTo` gives 400 `invalid_parameter`.
         The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
         No filter and no item field has an address or a subject.
+        A request with no page token writes an audit entry with the action `email:inbound_message:read`, the actor, the operation name, and the result. The entry has no ID and no content.
         The service deletes an inbound message 72 hours after `receivedAt` by default.
       parameters:
         - $ref: '#/components/parameters/CursorPageParams.pageToken'
@@ -199,6 +200,7 @@ paths:
         The response can be larger than 4 MiB. A client must set its response size limit.
         A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
       parameters:
         - name: id
           in: path
@@ -397,12 +399,15 @@ paths:
       description: |-
         Get the decoded bytes of one attachment of an inbound message.
         The response has the content type `application/octet-stream`, `Content-Disposition: attachment` with the RFC 6266 `filename*` form, and `X-Content-Type-Options: nosniff`.
-        The declared content type of the sender is only in `InboundAttachment.contentType`.
-        File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character, and each `"`.
-        If no text remains, the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8''<percent-encoded name>`).
+        The declared content type of the sender is only in `InboundAttachment.contentType`. A consumer must not use it as the content type of a response.
+        The service does not scan the file in this operation. The virus check result is in `verdicts.virus`. Do not offer the download if `verdicts.virus` is not `pass`.
+        File name rule: the service deletes each path part (all text up to the last `/` or `\`), each control character (`\p{Cc}`), each format character (`\p{Cf}`, for example U+202E), each line or paragraph separator (`\p{Zl}` and `\p{Zp}`), and each `"`.
+        The service removes leading dots and trailing dots and spaces.
+        If no text remains, or the name is only dots or a reserved device name (for example `CON`, `NUL`, or `COM1`), the name is `attachment-<index>`. `filename*` uses the RFC 8187 encoding (`UTF-8''<percent-encoded name>`).
         The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
         An unknown index gives 404 `attachment_not_found`.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
       parameters:
         - name: id
           in: path
@@ -625,6 +630,7 @@ paths:
         The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
         The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
+        The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
       parameters:
         - name: id
           in: path
@@ -1430,6 +1436,7 @@ paths:
         The service checks the authenticity of each request. The configured provider adapter selects the check method.
         The service refuses a request that fails the check with 403 `notification_refused`. The problem does not say which check failed.
         A provider key that the configuration does not have gives the same 403 `notification_refused` as a failed authenticity check. A caller cannot find the configured provider keys.
+        The authenticity check also checks that the notice comes from the configured source of the configured account. The service reads an inbound message only from the configured store location.
         The service never decodes a body before the authenticity check passes.
         The service limits the requests for each source IP address and for each provider key. The limit applies before the service reads the body and before the authenticity check. A limited request gives 429 with `Retry-After`.
         The service refuses a notification that is older than a configured time window. The service keeps the IDs of the notifications that it received for at least that window. A repeated ID gives 204 and changes no state.
@@ -5438,13 +5445,18 @@ components:
           description: Index of the attachment in the order of the MIME parts. Use it with `InboundMessages_getAttachment`.
         filename:
           allOf:
-            - $ref: '#/components/schemas/InboundHeaderText'
-          description: Safe file name. The service deletes each path part, each control character, and each double quote.
+            - $ref: '#/components/schemas/InboundFileName'
+          description: |-
+            Safe file name. The service deletes each path part, each control character, each format character, each line or paragraph separator, and each double quote.
+            It removes leading dots and trailing dots and spaces. If no text remains, or the name is only dots or a reserved device name, the service uses `attachment-<index>`.
         contentType:
           type: string
-          minLength: 1
+          minLength: 3
           maxLength: 255
-          description: The content type that the sender declared. The download response does not use it.
+          pattern: ^[!#$&^_.+0-9a-z-]+/[!#$&^_.+0-9a-z-]+$
+          description: |-
+            The content type that the sender declared, in lower case and with no parameter.
+            The value is from an unknown sender. A consumer must not use it as the content type of a response.
         sizeBytes:
           type: integer
           format: int64
@@ -5458,12 +5470,26 @@ components:
           type: boolean
           description: 'True for `Content-Disposition: inline` with a `Content-ID`.'
       description: A file attached to an inbound message.
+    InboundFileName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: ^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\".](?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\"]*[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\". ])?$
+      description: |-
+        Safe file name of an attachment.
+        It has no slash, no backslash, no double quote, no control character, no format character, and no line or paragraph separator.
+        It does not start with a dot. It does not end with a dot or a space.
+        The name is never `.` or `..`, and never a reserved device name (for example `CON`, `NUL`, or `COM1`). The pattern does not check the device names. The service does.
+        The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript).
     InboundHeaderText:
       type: string
       minLength: 1
       maxLength: 998
-      pattern: ^[^\x00-\x1F\x7F]+$
-      description: Text of a decoded header (RFC 2047), for example a subject or a display name. It has no control character.
+      pattern: ^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$
+      description: |-
+        Text of a decoded header (RFC 2047), for example a subject or a display name.
+        It has no control character, no format character (for example U+200B or U+202E), and no line or paragraph separator.
+        The pattern uses Unicode property classes. A client must use it in Unicode mode (the `u` flag in ECMAScript). It then gives the same result as Go RE2.
     InboundMessage:
       type: object
       required:
@@ -5534,17 +5560,17 @@ components:
         messageIdHeader:
           allOf:
             - $ref: '#/components/schemas/MessageIdText'
-          description: The `Message-ID` header.
+          description: The `Message-ID` header. It can have a host name or the address of a person.
         inReplyTo:
           allOf:
             - $ref: '#/components/schemas/MessageIdText'
-          description: The `In-Reply-To` header.
+          description: The `In-Reply-To` header. It can have a host name or the address of a person.
         references:
           type: array
           items:
             $ref: '#/components/schemas/MessageIdText'
           maxItems: 100
-          description: The IDs of the `References` header.
+          description: The IDs of the `References` header. They can have a host name or the address of a person.
         autoSubmitted:
           type: boolean
           description: True if the header `Auto-Submitted` is present and not `no` (RFC 3834).
@@ -5559,9 +5585,11 @@ components:
           description: Size of the raw message in bytes.
         text:
           type: string
-          description: The text part as UTF-8. A maximum of 2 MiB in bytes.
+          maxLength: 2097152
+          description: The text part as UTF-8. A maximum of 2 MiB in bytes. The number of characters is never more than the number of bytes, so the schema limit is 2097152 characters.
         html:
           type: string
+          maxLength: 2097152
           description: The HTML part as UTF-8. A maximum of 2 MiB in bytes. The content is from an unknown sender. A consumer must sanitize it before it shows it.
         textTruncated:
           type: boolean

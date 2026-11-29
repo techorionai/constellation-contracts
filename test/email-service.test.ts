@@ -490,6 +490,7 @@ describe("email service contract", () => {
   });
 
   // U1b
+  // The CI check "no uncommitted change after npm run build" makes sure that the generated files are current.
   it("U1b: the generated email files include the inbound additions", () => {
     expect(doc.components.schemas.EmailInboundReceivedData).toBeDefined();
     expect(doc.components.schemas.InboundMessage).toBeDefined();
@@ -536,7 +537,7 @@ describe("email service contract", () => {
     expect(att.responses["200"].headers["Content-Disposition"]).toBeDefined();
     expect(att.responses["200"].headers["X-Content-Type-Options"].schema.enum).toEqual(["nosniff"]);
     expect(att.description).toContain("attachment_not_found");
-    for (const word of ["path", "control character", "RFC 8187"]) {
+    for (const word of ["path", "control character", "RFC 8187", "\p{Cf}", "\p{Zl}", "leading dots", "reserved device name", "verdicts.virus"]) {
       expect(att.description, word).toContain(word);
     }
   });
@@ -567,6 +568,30 @@ describe("email service contract", () => {
     expect(message({ ...base, subject: "a\nb" })).toBe(false);
     expect(message({ ...base, to: many(101) })).toBe(false);
     expect(message({ ...base, sizeBytes: -1 })).toBe(false);
+    for (const [name, value] of [
+      ["bidi in subject", "a\u202Eb"],
+      ["zero width in subject", "a\u200Bb"],
+      ["C1 in subject", "a\u0085b"],
+      ["U+2028 in subject", "a\u2028b"],
+    ]) {
+      expect(message({ ...base, subject: value }), name).toBe(false);
+    }
+    expect(message({ ...base, subject: "Grüße 日本" })).toBe(true);
+    const att = { index: 0, contentType: "application/pdf", sizeBytes: 1, inline: false };
+    const withName = (filename: string) => message({ ...base, attachments: [{ ...att, filename }] });
+    for (const bad of ["..", ".", "../../etc/cron.d/x", "C:\\Windows\\x.exe", "invoice\u202Efdp.exe", 'a"b', "a.", "a ", ".hidden", "a\u0085b"]) {
+      expect(withName(bad), bad).toBe(false);
+    }
+    for (const good of ["invoice.pdf", "a", "report 2026.final.txt", "日本.txt"]) expect(withName(good), good).toBe(true);
+    const withType = (contentType: string) => message({ ...base, attachments: [{ ...att, contentType }] });
+    for (const good of ["application/pdf", "image/svg+xml", "text/html"]) expect(withType(good), good).toBe(true);
+    for (const bad of ["text/html	", "Text/HTML", "text/html; charset=utf-8", "noslash", "a b/c"]) {
+      expect(withType(bad), bad).toBe(false);
+    }
+    const big = (n: number) => "a".repeat(n);
+    expect(message({ ...base, text: big(2097152), html: big(2097152) })).toBe(true);
+    expect(message({ ...base, text: big(2097153) })).toBe(false);
+    expect(message({ ...base, html: big(2097153) })).toBe(false);
     const item = {
       id: base.id,
       receivedAt: base.receivedAt,
@@ -630,6 +655,9 @@ describe("email service contract", () => {
     const data = doc.components.schemas.EmailInboundReceivedData.description;
     expect(data).toContain("stored and parsed");
     expect(data).toContain("virus verdict `fail`");
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "email.inbound.received");
+    expect(entry.description).toContain("stored and parsed");
+    expect(entry.description).toContain("virus verdict `fail`");
   });
 
   // U11b
@@ -647,6 +675,8 @@ describe("email service contract", () => {
     expect(text).toContain("inbound message");
     expect(text).toContain("kind of change");
     expect(text).not.toContain("email:provider-notification:receive");
+    expect(text).toContain("configured source of the configured account");
+    expect(text).toContain("configured store location");
   });
 
   // U13b
@@ -666,5 +696,8 @@ describe("email service contract", () => {
       for (const m of found) expect(m[1], o.id).toMatch(pattern);
     }
     expect(String(byId[providerOp].op.description)).toMatch(/action `email:provider_notification:receive`/);
+    for (const [id] of expected.filter((e) => e[0].startsWith("InboundMessages_"))) {
+      expect(String(byId[id].op.description ?? ""), id).toContain("email:inbound_message:read");
+    }
   });
 });

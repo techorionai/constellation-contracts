@@ -7,3 +7,4 @@ import "./suppression.tsp";
 import "./responses.tsp";
 import "./errors.tsp";
 import "./inbound.tsp";
+import "./inbound-responses.tsp";

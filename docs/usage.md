@@ -63,6 +63,9 @@ A consumer that reads inbound email uses the operations `InboundMessages_list`, 
 - Read the message after the event `email.inbound.received`. The event has no address and no content. The `subject` of the event is `inbound-messages/<id>`.
 - The caller needs the scope `email:inbound:read`. The role `inbound_reader` has it. The role `viewer` does not.
 - The service deletes an inbound message 72 hours after `receivedAt` by default. Keep your own copy. Use `InboundMessages_getRaw` for the full message.
+- Do not offer a download of an attachment or of the raw message if `verdicts.virus` is not `pass`. Only the verdict `fail` hides a message, so check the verdict.
+- Do not use `InboundAttachment.contentType` as the content type of a response. The value is from an unknown sender.
+- Each read of inbound content writes an audit entry with the action `email:inbound_message:read`.
 - Sanitize `html` before you show it. It is content from an unknown sender.
 - Do not trust `from` if `verdicts.dmarc` is not `pass`. Use `autoSubmitted` to filter auto replies.
 - Set the response size limit of your client. An `InboundMessage` can be larger than 4 MiB.

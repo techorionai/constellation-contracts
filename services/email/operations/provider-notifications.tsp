@@ -15,6 +15,7 @@ interface ProviderNotifications {
    * The service checks the authenticity of each request. The configured provider adapter selects the check method.
    * The service refuses a request that fails the check with 403 `notification_refused`. The problem does not say which check failed.
    * A provider key that the configuration does not have gives the same 403 `notification_refused` as a failed authenticity check. A caller cannot find the configured provider keys.
+   * The authenticity check also checks that the notice comes from the configured source of the configured account. The service reads an inbound message only from the configured store location.
    * The service never decodes a body before the authenticity check passes.
    * The service limits the requests for each source IP address and for each provider key. The limit applies before the service reads the body and before the authenticity check. A limited request gives 429 with `Retry-After`.
    * The service refuses a notification that is older than a configured time window. The service keeps the IDs of the notifications that it received for at least that window. A repeated ID gives 204 and changes no state.
