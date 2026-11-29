@@ -1,0 +1,7 @@
+[
+  {
+    "type": "identity.api_token.revoked",
+    "description": "An API token was revoked.",
+    "data": "ApiTokenRevokedData"
+  }
+]
