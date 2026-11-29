@@ -40,6 +40,7 @@ interface InboundMessages {
    * `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
    * The response can be larger than 4 MiB. A client must set its response size limit.
    * A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+   * If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
    * The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
    * The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
    */
@@ -58,6 +59,7 @@ interface InboundMessages {
   /**
    * Get the raw RFC 5322 bytes of an inbound message.
    * The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+   * If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
    * The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
    * The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
    * The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.

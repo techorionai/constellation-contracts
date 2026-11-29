@@ -391,6 +391,7 @@ An operation that sends a message can accept the optional request header `Idempo
 
 - A binary operation has a body of type `bytes` and an explicit content type. The response models declare the content type and the headers below.
 - The operation sets `Content-Disposition` to an `attachment` value and `X-Content-Type-Options` to `nosniff`.
+- Exception: a raw email message uses the content type `message/rfc822` (RFC 2046), with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. The service sets this type. The sender does not set it.
 - Content from a third party uses the content type `application/octet-stream`. The declared type of the sender is only in a metadata field. A consumer must not use it as the content type of a response. A browser must not render the content.
 - A file name from a third party has a safe form. The service deletes each path part (all text up to the last slash or backslash), each control character, each format character, each line or paragraph separator, and each `"`. The service removes leading dots and trailing dots and spaces. If no text remains, or the name is only dots or a reserved device name (for example `CON`), the service uses a fixed name. The schema of the name field has a pattern that excludes these characters. `filename*` uses the RFC 8187 encoding (RFC 6266).
 - The doc comment of the operation gives the file name rule. The email inbound operations are an example.

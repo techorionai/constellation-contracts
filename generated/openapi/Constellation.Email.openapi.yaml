@@ -199,6 +199,7 @@ paths:
         `html` is content from an unknown sender. A consumer must sanitize it before it shows it.
         The response can be larger than 4 MiB. A client must set its response size limit.
         A consumer must not trust `from` if `verdicts.dmarc` is not `pass`.
+        If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
         The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
       parameters:
@@ -628,6 +629,7 @@ paths:
       description: |-
         Get the raw RFC 5322 bytes of an inbound message.
         The response has the content type `message/rfc822`, `Content-Disposition: attachment; filename="<id>.eml"`, and `X-Content-Type-Options: nosniff`.
+        If `verdicts.virus` is not `pass`, the consumer treats the content as not scanned. For example, the consumer does not offer a download, and does not render links or images with no warning.
         The operation shows only a stored and parsed message. For another message it gives 404 `inbound_message_not_found`.
         The service deletes an inbound message 72 hours after `receivedAt` by default. After this time, the operation gives 404 `inbound_message_not_found`.
         The operation writes an audit entry with the action `email:inbound_message:read`, the actor, the ID of the inbound message, the operation name, and the result. The entry does not have the content of the message.
@@ -4322,6 +4324,7 @@ components:
       description: |-
         Data of the event `email.inbound.received`. The service stored and parsed an inbound message.
         The service publishes the event only for a message that it stored and parsed, and that has no virus verdict `fail`.
+        The service publishes the event for each virus verdict other than `fail`. A consumer checks `verdicts.virus` after it reads the message.
         The data has no address, no subject, no header value, no `Message-ID`, and no content.
         A consumer reads the message with `InboundMessages_get` and the scope `email:inbound:read`.
     EmailInboundReceivedEvent:

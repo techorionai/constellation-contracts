@@ -527,7 +527,9 @@ describe("email service contract", () => {
   });
 
   // U6b
-  it("U6b: the download responses", () => {
+  it("U6b: the download responses", async () => {
+    const conv = await readFile(join(root, "docs", "conventions.md"), "utf8");
+    expect(conv).toContain("a raw email message uses the content type `message/rfc822` (RFC 2046)");
     const raw = byId["InboundMessages_getRaw"].op.responses["200"];
     expect(Object.keys(raw.content)).toEqual(["message/rfc822"]);
     expect(raw.headers["Content-Disposition"]).toBeDefined();
@@ -537,7 +539,7 @@ describe("email service contract", () => {
     expect(att.responses["200"].headers["Content-Disposition"]).toBeDefined();
     expect(att.responses["200"].headers["X-Content-Type-Options"].schema.enum).toEqual(["nosniff"]);
     expect(att.description).toContain("attachment_not_found");
-    for (const word of ["path", "control character", "RFC 8187", "\p{Cf}", "\p{Zl}", "leading dots", "reserved device name", "verdicts.virus"]) {
+    for (const word of ["path", "control character", "RFC 8187", String.raw`\p{Cf}`, String.raw`\p{Zl}`, "leading dots", "reserved device name", "verdicts.virus"]) {
       expect(att.description, word).toContain(word);
     }
   });
@@ -655,6 +657,8 @@ describe("email service contract", () => {
     const data = doc.components.schemas.EmailInboundReceivedData.description;
     expect(data).toContain("stored and parsed");
     expect(data).toContain("virus verdict `fail`");
+    expect(data).toContain("each virus verdict other than `fail`");
+    expect(data).toContain("checks `verdicts.virus`");
     const entry = registration.eventTypes.find((t: Doc) => t.type === "email.inbound.received");
     expect(entry.description).toContain("stored and parsed");
     expect(entry.description).toContain("virus verdict `fail`");
@@ -685,6 +689,7 @@ describe("email service contract", () => {
       const text = byId[id].op.description;
       expect(text, id).toContain("stored and parsed");
       if (id !== "InboundMessages_list") expect(text, id).toContain("inbound_message_not_found");
+      if (id === "InboundMessages_get" || id === "InboundMessages_getRaw") expect(text, id).toContain("If `verdicts.virus` is not `pass`");
     }
   });
 
