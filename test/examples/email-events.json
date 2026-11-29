@@ -1,67 +1,246 @@
 {
   "EmailMessageSentData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 2, "attempt": 1 }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 2,
+        "attempt": 1
+      }
     ],
     "invalid": [
       {
         "rule": "address property",
-        "value": { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 2, "attempt": 1, "address": "a@example.com" }
+        "value": {
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "senderApp": "helpdesk",
+          "recipientCount": 2,
+          "attempt": 1,
+          "address": "a@example.com"
+        }
       }
     ]
   },
   "EmailMessageFailedData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1, "attempt": 5, "failureCode": "attempts_exhausted" }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 1,
+        "attempt": 5,
+        "failureCode": "attempts_exhausted"
+      }
     ],
     "invalid": [
       {
         "rule": "unknown failure code",
-        "value": { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1, "attempt": 5, "failureCode": "unknown" }
+        "value": {
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "senderApp": "helpdesk",
+          "recipientCount": 1,
+          "attempt": 5,
+          "failureCode": "unknown"
+        }
       }
     ]
   },
   "EmailMessageSuppressedData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1 }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 1
+      }
     ],
     "invalid": [
       {
         "rule": "zero recipients",
-        "value": { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 0 }
+        "value": {
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "senderApp": "helpdesk",
+          "recipientCount": 0
+        }
       }
     ]
   },
   "EmailMessageDeliveredData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1 }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 1
+      }
     ],
     "invalid": [
       {
         "rule": "message ID is not a UUID",
-        "value": { "messageId": "abc", "senderApp": "helpdesk", "recipientCount": 1 }
+        "value": {
+          "messageId": "abc",
+          "senderApp": "helpdesk",
+          "recipientCount": 1
+        }
       }
     ]
   },
   "EmailMessageBouncedData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1, "bounceType": "permanent" }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 1,
+        "bounceType": "permanent"
+      }
     ],
     "invalid": [
       {
         "rule": "no bounce type",
-        "value": { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1 }
+        "value": {
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "senderApp": "helpdesk",
+          "recipientCount": 1
+        }
       }
     ]
   },
   "EmailMessageComplainedData": {
     "valid": [
-      { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1 }
+      {
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "senderApp": "helpdesk",
+        "recipientCount": 1
+      }
     ],
     "invalid": [
       {
         "rule": "subject property",
-        "value": { "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "senderApp": "helpdesk", "recipientCount": 1, "subject": "Hello" }
+        "value": {
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "senderApp": "helpdesk",
+          "recipientCount": 1,
+          "subject": "Hello"
+        }
+      }
+    ]
+  },
+  "EmailInboundReceivedData": {
+    "valid": [
+      {
+        "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "recipientCount": 1,
+        "sizeBytes": 1200,
+        "attachmentCount": 0,
+        "hasText": true,
+        "hasHtml": true,
+        "isReply": false,
+        "autoSubmitted": false,
+        "verdicts": {
+          "spam": "pass",
+          "virus": "pass",
+          "spf": "pass",
+          "dkim": "pass",
+          "dmarc": "pass"
+        }
+      },
+      {
+        "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "recipientCount": 100,
+        "sizeBytes": 0,
+        "attachmentCount": 200,
+        "hasText": true,
+        "hasHtml": true,
+        "isReply": false,
+        "autoSubmitted": false,
+        "verdicts": {
+          "spam": "pass",
+          "virus": "pass",
+          "spf": "pass",
+          "dkim": "pass",
+          "dmarc": "pass"
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "from property",
+        "value": {
+          "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "recipientCount": 1,
+          "sizeBytes": 1200,
+          "attachmentCount": 0,
+          "hasText": true,
+          "hasHtml": true,
+          "isReply": false,
+          "autoSubmitted": false,
+          "verdicts": {
+            "spam": "pass",
+            "virus": "pass",
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass"
+          },
+          "from": "a@example.com"
+        }
+      },
+      {
+        "rule": "subject property",
+        "value": {
+          "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "recipientCount": 1,
+          "sizeBytes": 1200,
+          "attachmentCount": 0,
+          "hasText": true,
+          "hasHtml": true,
+          "isReply": false,
+          "autoSubmitted": false,
+          "verdicts": {
+            "spam": "pass",
+            "virus": "pass",
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass"
+          },
+          "subject": "Hello"
+        }
+      },
+      {
+        "rule": "zero recipients",
+        "value": {
+          "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "recipientCount": 0,
+          "sizeBytes": 1200,
+          "attachmentCount": 0,
+          "hasText": true,
+          "hasHtml": true,
+          "isReply": false,
+          "autoSubmitted": false,
+          "verdicts": {
+            "spam": "pass",
+            "virus": "pass",
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass"
+          }
+        }
+      },
+      {
+        "rule": "unknown verdict",
+        "value": {
+          "inboundMessageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "recipientCount": 1,
+          "sizeBytes": 1200,
+          "attachmentCount": 0,
+          "hasText": true,
+          "hasHtml": true,
+          "isReply": false,
+          "autoSubmitted": false,
+          "verdicts": {
+            "spam": "bad",
+            "virus": "pass",
+            "spf": "pass",
+            "dkim": "pass",
+            "dmarc": "pass"
+          }
+        }
       }
     ]
   }

@@ -56,6 +56,17 @@ Steps:
 4. Generate the Go code from the copy, for example with oapi-codegen and `go generate`. The consumer repository owns the generator configuration.
 5. To update, repeat steps 1 to 4 with the new tag. The `bump-dependency` skill does this.
 
+## Inbound email
+
+A consumer that reads inbound email uses the operations `InboundMessages_list`, `InboundMessages_get`, `InboundMessages_getRaw`, and `InboundMessages_getAttachment`.
+
+- Read the message after the event `email.inbound.received`. The event has no address and no content. The `subject` of the event is `inbound-messages/<id>`.
+- The caller needs the scope `email:inbound:read`. The role `inbound_reader` has it. The role `viewer` does not.
+- The service deletes an inbound message 72 hours after `receivedAt` by default. Keep your own copy. Use `InboundMessages_getRaw` for the full message.
+- Sanitize `html` before you show it. It is content from an unknown sender.
+- Do not trust `from` if `verdicts.dmarc` is not `pass`. Use `autoSubmitted` to filter auto replies.
+- Set the response size limit of your client. An `InboundMessage` can be larger than 4 MiB.
+
 A consumer must not change the copy by hand. A change goes into this repository first.
 
 Each service repository generates its own Go type for each shared model, for example `identity.Problem` and `audit.Problem`. oapi-codegen cannot share these types, because TypeSpec does not make external `$ref` values. `constellation-platform-go` can generate common Go types from `Constellation.Common.openapi.yaml` for code that is not specific to one service, for example the event relay.

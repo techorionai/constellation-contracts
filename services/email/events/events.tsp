@@ -25,3 +25,7 @@ model EmailMessageBouncedEvent is CloudEvent<EmailMessageBouncedData>;
 /** The event `email.message.complained`. The `subject` is `messages/<id>`. */
 @friendlyName("EmailMessageComplainedEvent")
 model EmailMessageComplainedEvent is CloudEvent<EmailMessageComplainedData>;
+
+/** The event `email.inbound.received`. The `subject` is `inbound-messages/<id>`. The service publishes it only for a stored and parsed message with no virus verdict `fail`. */
+@friendlyName("EmailInboundReceivedEvent")
+model EmailInboundReceivedEvent is CloudEvent<EmailInboundReceivedData>;
