@@ -143,4 +143,46 @@ describe("identity service events", () => {
     expect(usage).toContain("generated/event-types/identity.event-types.json");
     expect(conv).toContain("identity.api_token.revoked");
   });
+
+  // R6 and R7
+  it("R6: the OpenAPI data model is closed", () => {
+    expect(
+      doc.components.schemas.ApiTokenRevokedData.additionalProperties,
+    ).toBe(false);
+    const check = new Ajv2020({
+      strict: false,
+      validateFormats: false,
+    }).compile({
+      ...doc.components.schemas.ApiTokenRevokedData,
+      components: undefined,
+      properties: {
+        tokenId: { type: "string" },
+        userId: { type: "string" },
+        reason: { type: "string" },
+      },
+    });
+    const value = { ...examples.ApiTokenRevokedEvent.data };
+    expect(check(value)).toBe(true);
+    expect(check({ ...value, token: "secret" })).toBe(false);
+  });
+
+  it("R7: the subject has the pattern api-tokens/<uuid>", () => {
+    const props =
+      doc.components.schemas.ApiTokenRevokedEvent.properties.subject;
+    const check = new Ajv2020({ strict: false }).compile({
+      type: "string",
+      pattern: props.pattern,
+    });
+    expect(props.pattern).toBeDefined();
+    expect(check(examples.ApiTokenRevokedEvent.subject)).toBe(true);
+    for (const bad of [
+      "tok_secretvalue",
+      "api-tokens/tok_secretvalue",
+      "api-tokens/",
+      "api-tokens/0192F4C0-7B1A-7C3E-9A55-3F2D1C0B9A88",
+      "x/api-tokens/0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+    ]) {
+      expect(check(bad), bad).toBe(false);
+    }
+  });
 });

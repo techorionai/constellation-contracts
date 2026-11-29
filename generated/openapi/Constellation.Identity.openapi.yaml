@@ -3879,6 +3879,7 @@ components:
             - $ref: '#/components/schemas/ApiTokenRevokedReason'
           description: The cause of the revoke.
       description: Data of the event `identity.api_token.revoked`. It has no token value, no hash, no name, and no scope.
+      additionalProperties: false
     ApiTokenRevokedEvent:
       type: object
       required:
@@ -3920,6 +3921,7 @@ components:
           type: string
           minLength: 1
           maxLength: 256
+          pattern: ^api-tokens/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
           description: ID of the resource, for example the ticket ID.
         datacontenttype:
           type: string

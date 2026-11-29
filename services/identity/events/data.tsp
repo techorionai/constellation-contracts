@@ -1,3 +1,4 @@
+import "@typespec/openapi";
 import "@typespec/json-schema";
 
 using TypeSpec.JsonSchema;
@@ -37,6 +38,7 @@ union ApiTokenRevokedReason {
 /** Data of the event `identity.api_token.revoked`. It has no token value, no hash, no name, and no scope. */
 @jsonSchema
 @friendlyName("ApiTokenRevokedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model ApiTokenRevokedData {
   /** ID of the API token. It has the same value as the introspection field `jti`. */
   tokenId: EventResourceId;
