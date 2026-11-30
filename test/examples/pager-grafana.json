@@ -1,0 +1,45 @@
+{
+  "receiver": "constellation-pager",
+  "status": "firing",
+  "orgId": 1,
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "HighCPU", "instance": "host-1" },
+      "annotations": { "summary": "CPU is high" },
+      "startsAt": "2026-11-30T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "values": { "A": 93.5 },
+      "generatorURL": "https://grafana.example.com/alerting/grafana/abc/view",
+      "fingerprint": "5b3a4f1c2d9e8a77",
+      "silenceURL": "https://grafana.example.com/alerting/silence/new",
+      "dashboardURL": "https://grafana.example.com/d/abc",
+      "panelURL": "https://grafana.example.com/d/abc?viewPanel=1",
+      "imageURL": ""
+    },
+    {
+      "status": "resolved",
+      "labels": { "alertname": "HighMemory", "instance": "host-2" },
+      "annotations": {},
+      "startsAt": "2026-11-30T09:00:00Z",
+      "endsAt": "2026-11-30T09:30:00Z",
+      "values": null,
+      "generatorURL": "https://grafana.example.com/alerting/grafana/def/view",
+      "fingerprint": "9c1e7b2a4d6f3e55",
+      "silenceURL": "https://grafana.example.com/alerting/silence/new",
+      "dashboardURL": "",
+      "panelURL": "",
+      "imageURL": ""
+    }
+  ],
+  "groupLabels": { "alertname": "HighCPU" },
+  "commonLabels": { "alertname": "HighCPU" },
+  "commonAnnotations": {},
+  "externalURL": "https://grafana.example.com/",
+  "version": "1",
+  "groupKey": "{}:{alertname=\"HighCPU\"}",
+  "truncatedAlerts": 0,
+  "state": "alerting",
+  "title": "[FIRING:1] HighCPU",
+  "message": "Alert details"
+}
