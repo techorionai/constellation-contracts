@@ -1,3 +1,4 @@
+import "@typespec/openapi";
 import "@typespec/json-schema";
 
 using TypeSpec.JsonSchema;
@@ -22,6 +23,7 @@ scalar EventAppKey extends string;
  */
 @jsonSchema
 @friendlyName("EmailMessageSentData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageSentData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -42,6 +44,7 @@ model EmailMessageSentData {
 /** Data of the event `email.message.failed`. The service did not send the message and does not try again. */
 @jsonSchema
 @friendlyName("EmailMessageFailedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageFailedData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -65,6 +68,7 @@ model EmailMessageFailedData {
 /** Data of the event `email.message.suppressed`. The service did not send to the recipients because they are on the suppression list. */
 @jsonSchema
 @friendlyName("EmailMessageSuppressedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageSuppressedData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -85,6 +89,7 @@ model EmailMessageSuppressedData {
  */
 @jsonSchema
 @friendlyName("EmailMessageDeliveredData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageDeliveredData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -105,6 +110,7 @@ model EmailMessageDeliveredData {
  */
 @jsonSchema
 @friendlyName("EmailMessageBouncedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageBouncedData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -124,6 +130,7 @@ model EmailMessageBouncedData {
 /** Data of the event `email.message.complained`. A recipient marked the message as unwanted. */
 @jsonSchema
 @friendlyName("EmailMessageComplainedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailMessageComplainedData {
   /** ID of the message. */
   messageId: EventResourceId;
@@ -146,6 +153,7 @@ model EmailMessageComplainedData {
  */
 @jsonSchema
 @friendlyName("EmailInboundReceivedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model EmailInboundReceivedData {
   /** ID of the inbound message. */
   inboundMessageId: EventResourceId;

@@ -473,6 +473,8 @@ A service can give a JSON Schema for the `data` of each of its event types. The 
 - A schema is closed. Each object schema refuses unknown properties (`unevaluatedProperties`). A new data field needs a MINOR release and a new registration file before the producer sends it.
 - A UUID field uses the type `EventResourceId`: `@format("uuid")` and a lowercase pattern in RE2 syntax. Do not reuse `LinkTemplate` or `LinkTemplateSet` in event data. Their patterns use look-ahead.
 - A list of changed field names has `@JsonSchema.uniqueItems`.
+- Each data model has `@TypeSpec.OpenAPI.extension("additionalProperties", false)`, and the file imports `@typespec/openapi`. Then the OpenAPI data model is closed, as the registration schema is. A shared API model that an event data model uses, for example `InboundVerdicts`, stays open, because it is also an API response model. The registration file closes the nested object.
+- Each event model has a subject pattern. Use `@@pattern(<Event>.subject, "^<resources>/<lowercase UUID in RE2>$")` after the model, as in `services/identity/events/events.tsp`. A stricter pattern is a MAJOR change.
 - Event data has IDs, numbers, status values, and field names. It has no free text and no personal data (for example no subject, name, email, or phone number). Every service can read all event streams. A consumer reads the details with the API and its own scopes.
 - A `Message-ID` header is free text, because it can have a host name or the address of a person. Do not put it in event data. The event `email.inbound.received` has only IDs, numbers, flags, and status values. A consumer reads the headers with the API.
 - An update with no real change writes no event and no audit entry.
