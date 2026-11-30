@@ -34,7 +34,7 @@ interface AlertSources {
   /**
    * Create an alert source. The response has the token one time. The service stores only the SHA-256 hash of the token.
    * The token is `pgi_` and the base64url form of 32 random bytes with no padding.
-   * The operation writes an audit entry with the action `pager:alert_source:create`, the ID of the alert source, and the result. The entry has no token.
+   * The operation writes an audit entry with the action `pager:alert_source:create`, the ID of the alert source, and the result. The entry has no token. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
    * Error code of `Conflict`: `alert_source_name_taken`. Error code of `UnprocessableContent`: `validation_failed`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -86,8 +86,10 @@ interface AlertSources {
 
   /**
    * Make a new token for an alert source. The response has the new token one time.
-   * The previous token stays valid for 24 hours. `previousTokenExpiresAt` of the source gives the end time.
-   * The operation writes an audit entry with the action `pager:alert_source:rotate_token`, the ID of the alert source, and the result. The entry has no token.
+   * The body is optional. `gracePeriodSeconds` is the time that the previous token stays valid. It is 0 to 86400 seconds. The default is 86400 (24 hours). With 0, the previous token stops to be valid at once. Use 0 if the previous token leaked.
+   * `previousTokenExpiresAt` of the source gives the end time. It is not present if the grace period is 0.
+   * The operation writes an audit entry with the action `pager:alert_source:rotate_token`, the ID of the alert source, the value of `gracePeriodSeconds`, and the result. The entry has no token. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
+   * Error code of `UnprocessableContent`: `validation_failed`.
    * Error code of `NotFound`: `alert_source_not_found`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -98,5 +100,11 @@ interface AlertSources {
   rotateToken(
     /** ID of the alert source. */
     @path id: ResourceId,
-  ): PagerOk<AlertSourceWithToken> | PagerNotFound | PagerCommonErrors;
+
+    @body rotate?: AlertSourceRotate,
+  ):
+    | PagerOk<AlertSourceWithToken>
+    | PagerNotFound
+    | PagerUnprocessableContent
+    | PagerCommonErrors;
 }

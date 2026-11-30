@@ -3,6 +3,15 @@ namespace Constellation.Pager;
 /**
  * One alert of a Grafana webhook payload. The model is open, because Grafana can add fields.
  * The service reads only `status`, `labels`, `annotations`, `startsAt`, `endsAt`, `fingerprint`, `generatorURL`, `dashboardURL`, `panelURL`, and `silenceURL`.
+ * The schema has no length limits on these fields, so a schema decoder does not refuse a batch because of one field.
+ * The service maps each alert to the fields of `Alert` with these rules. It truncates or drops a value that is too long or not valid. It never refuses the batch because of one field.
+ *
+ * - `dedupKey`: the `fingerprint`. If the `fingerprint` is empty, a SHA-256 hash of the sorted labels. The service truncates the value to 255 characters.
+ * - `severity`: the label `severity` if it is a known severity. Else the `defaultSeverity` of the alert source.
+ * - `summary`: the annotation `summary`, then the label `alertname`. The service removes control characters and truncates the value to 500 characters.
+ * - `labels`: the service drops a label with a key that is not valid. It keeps a maximum of 32 entries and truncates each value to 512 characters.
+ * - `links`: the service drops a link that is longer than 2048 characters or that has a scheme other than `http` or `https`.
+ * - `status`: `firing` is a trigger. `resolved` is a resolve. The service ignores another value.
  */
 @friendlyName("GrafanaAlert")
 model GrafanaAlert {
@@ -15,10 +24,10 @@ model GrafanaAlert {
   /** Annotations of the alert. */
   annotations?: Record<string>;
 
-  /** Start time. */
+  /** Start time, as an RFC 3339 date and time. */
   startsAt?: string;
 
-  /** End time. */
+  /** End time, as an RFC 3339 date and time. Grafana sends `0001-01-01T00:00:00Z` for an alert that did not end. */
   endsAt?: string;
 
   /** Values of the query. */
@@ -63,8 +72,7 @@ model GrafanaWebhookPayload {
   /** ID of the organization. */
   orgId?: int64;
 
-  /** The alerts of the group. A maximum of 100. */
-  @maxItems(100)
+  /** The alerts of the group. A maximum of 100. The schema has no `maxItems`. The service checks the count at step 8 and gives 422 `too_many_alerts`. */
   alerts: GrafanaAlert[];
 
   /** Labels that group the alerts. */

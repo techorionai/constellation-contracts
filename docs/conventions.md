@@ -362,8 +362,8 @@ An intake webhook is an operation that an external system calls to send alerts o
 - The token selects the source. The kind of the source must be the kind of the intake path. Else the service gives the same 401 `invalid_intake_token`, so a caller does not learn which sources exist.
 - The body is JSON. The operation has `@header contentType: "application/json"`.
 - The service does the checks in this order: (1) the body size, 413. (2) the rate limit for each client IP address, 429. (3) the token, 401 `invalid_intake_token` with `WWW-Authenticate: Bearer`. (4) the rate limit for each source, 429. (5) the media type, 415. (6) the decode, 400. (7) the payload version, 422. (8) the item count, 422. The service decodes the body only after the token check.
-- A 401 refusal writes a security log entry and a metric with the reason. It writes no audit entry. The problem does not say if the token is unknown, expired, or for another kind.
-- An accepted intake with no principal writes its audit entries with the actor `system`.
+- A 401 refusal writes a security log entry and a metric with the reason. It writes no audit entry. The problem does not say if the token is unknown, expired, or for another kind. The reason in the log entry and the metric is only a code: `unknown`, `expired`, or `wrong_kind`. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
+- An accepted intake with no principal writes its audit entries with the actor `system`. Each entry has the ID of the source and `token: current` or `token: previous`.
 - The success response is 204. Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
 - The payload model is open (`additionalProperties` is true), because the sender can add fields. The doc comment of the operation lists the fields that the service reads.
 - The operation declares 429 with the required header `Retry-After`.

@@ -40,8 +40,7 @@ model AlertSource {
   defaultSeverity: AlertSeverity = "critical";
 
   /** The last 4 characters of the token. */
-  @minLength(4)
-  @maxLength(4)
+  @pattern("^[A-Za-z0-9_-]{4}$")
   tokenHint: string;
 
   /** Time when the alert source was created. */
@@ -50,7 +49,7 @@ model AlertSource {
   /** Time when the alert source was changed. */
   updatedAt: utcDateTime;
 
-  /** Time when the previous token stops to be valid. Present for 24 hours after a token rotation. */
+  /** Time when the previous token stops to be valid. Present after a token rotation with a grace period of more than 0 seconds. */
   previousTokenExpiresAt?: utcDateTime;
 }
 
@@ -81,6 +80,15 @@ model AlertSourceUpdate {
 
   /** Severity of an alert when the payload has no severity. */
   defaultSeverity?: AlertSeverity;
+}
+
+/** Request to rotate the token of an alert source. */
+@friendlyName("AlertSourceRotate")
+model AlertSourceRotate {
+  /** Time in seconds that the previous token stays valid. Use 0 to stop the previous token at once. */
+  @minValue(0)
+  @maxValue(86400)
+  gracePeriodSeconds?: int32 = 86400;
 }
 
 /** An alert source with its token. The token is in the response of the create and the rotate operations only. */

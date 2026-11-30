@@ -10,6 +10,7 @@ interface Alerts {
   /**
    * Send a trigger or a resolve for one problem. This is the intake for services.
    * The key of an alert is the origin and the `dedupKey`. The origin of this operation has the kind `service` and the `app` claim of the caller.
+   * The work is synchronous. The response is 201 for the outcome `created` and 200 for the other outcomes.
    * A `trigger` with no open alert (`triggered` or `acknowledged`) makes a new alert. The outcome is `created`.
    * A `trigger` with an open alert adds 1 to `occurrenceCount` and sets `lastTriggeredAt`. The outcome is `grouped`. A grouped trigger writes no event and no activity.
    * A `resolve` with an open alert resolves it. The outcome is `resolved`. A `resolve` with no open alert gives the outcome `ignored` and no `alertId`.
@@ -26,7 +27,8 @@ interface Alerts {
   @extension("x-required-scopes", #["pager:alert:create"])
   @post
   create(@body intake: AlertIntake):
-    | PagerAccepted<AlertIntakeResult>
+    | PagerCreated<AlertIntakeResult>
+    | PagerOk<AlertIntakeResult>
     | PagerContentTooLarge
     | PagerUnprocessableContent
     | PagerCommonErrors;

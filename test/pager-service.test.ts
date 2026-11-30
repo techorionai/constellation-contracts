@@ -19,7 +19,7 @@ const json = async (...parts: string[]): Promise<Doc> =>
 
 /** Operation ID, method, path, scope, and success status. */
 const expected: [string, string, string, string, string][] = [
-  ["Alerts_create", "post", "/v1/alerts", "pager:alert:create", "202"],
+  ["Alerts_create", "post", "/v1/alerts", "pager:alert:create", "201"],
   ["Alerts_list", "get", "/v1/alerts", "pager:alert:read", "200"],
   ["Alerts_get", "get", "/v1/alerts/{id}", "pager:alert:read", "200"],
   ["Alerts_acknowledge", "post", "/v1/alerts/{id}/acknowledge", "pager:alert:manage", "200"],
@@ -122,6 +122,8 @@ describe("pager service contract", () => {
       expect(byId[id].path, id).toBe(path);
       expect(byId[id].op.responses[success], id).toBeDefined();
     }
+    expect(byId["Alerts_create"].op.responses["200"]).toBeDefined();
+    expect(byId["Alerts_create"].op.responses["202"]).toBeUndefined();
     expect(byId[intakeOp].method).toBe("post");
     expect(byId[intakeOp].path).toBe("/v1/intake/grafana");
     expect(byId[intakeOp].op.responses["204"]).toBeDefined();
@@ -218,9 +220,35 @@ describe("pager service contract", () => {
     const labelDoc = doc.components.schemas.LabelValue.description as string;
     expect(labelDoc).toContain("^[A-Za-z_][A-Za-z0-9_.-]*$");
     expect(labelDoc).toContain("maximum of 32 entries");
+    // R1: a link URL with a scheme other than http or https is not valid.
+    const checkLink = check("AlertLink");
+    expect(checkLink({ kind: "dashboard", url: "https://grafana.example.com/d/abc" })).toBe(true);
+    for (const url of ["javascript:alert(1)", "data:text/html,x", "ftp://example.com/x"]) {
+      expect(checkLink({ kind: "dashboard", url }), url).toBe(false);
+    }
     expect(byId["Alerts_create"].op.description).toContain("413");
     expect(byId["Alerts_create"].op.description).toContain("app_claim_required");
     expect(byId["Alerts_create"].op.parameters ?? []).toEqual([]);
+  });
+
+  // R2, R3, R13
+  it("R2, R3, R13: rotate grace period, Grafana alert count, token hint", () => {
+    const rotate = check("AlertSourceRotate");
+    expect(rotate({})).toBe(true);
+    expect(rotate({ gracePeriodSeconds: 0 })).toBe(true);
+    expect(rotate({ gracePeriodSeconds: 86400 })).toBe(true);
+    expect(rotate({ gracePeriodSeconds: 86401 })).toBe(false);
+    expect(rotate({ gracePeriodSeconds: -1 })).toBe(false);
+    const rotateOp = byId["AlertSources_rotateToken"].op;
+    expect(rotateOp.requestBody.required).not.toBe(true);
+    expect(rotateOp.responses["422"]).toBeDefined();
+    // The decode step must not refuse more than 100 alerts. Step 8 gives 422 `too_many_alerts`.
+    expect(doc.components.schemas.GrafanaWebhookPayload.properties.alerts.maxItems).toBeUndefined();
+    const hint = doc.components.schemas.AlertSource.properties.tokenHint;
+    const re = new RegExp(hint.pattern);
+    expect(re.test("aB_-")).toBe(true);
+    expect(re.test("ab c")).toBe(false);
+    expect(re.test("abcde")).toBe(false);
   });
 
   // U8
@@ -317,6 +345,11 @@ describe("pager service contract", () => {
       expect(re.test("alerts/0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"), event).toBe(true);
       expect(re.test("alerts/ABC"), event).toBe(false);
       expect(examples[item.data].valid.length, item.data).toBeGreaterThan(0);
+      const checkData = check(item.data);
+      for (const value of examples[item.data].valid) expect(checkData(value), item.data).toBe(true);
+      for (const { rule, value } of examples[item.data].invalid) {
+        expect(checkData(value), `${item.data}: ${rule}`).toBe(false);
+      }
     }
   });
 

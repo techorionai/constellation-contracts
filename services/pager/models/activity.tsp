@@ -2,10 +2,7 @@ using Constellation.Common;
 
 namespace Constellation.Pager;
 
-/**
- * Kind of an alert activity. A client must accept a kind that it does not know,
- * because a later release can add kinds.
- */
+/** Kind of an alert activity. */
 @friendlyName("AlertActivityKind")
 union AlertActivityKind {
   "triggered",

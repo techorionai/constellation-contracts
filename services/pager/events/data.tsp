@@ -27,7 +27,7 @@ union EventAlertSeverity {
   "info",
 }
 
-/** Who resolved an alert, in an event. */
+/** Who resolved an alert, in an event. The API model `ResolverKind` in `services/pager/models/alert.tsp` has the same values. Change them together. */
 @friendlyName("EventResolvedBy")
 union EventResolvedBy {
   "origin",

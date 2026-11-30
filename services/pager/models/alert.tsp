@@ -12,7 +12,7 @@ union AlertLinkKind {
   "silence",
 }
 
-/** Who resolved an alert. */
+/** Who resolved an alert. The event model `EventResolvedBy` in `services/pager/events/data.tsp` has the same values. Change them together. */
 @friendlyName("ResolverKind")
 union ResolverKind {
   "origin",
@@ -51,8 +51,11 @@ model AlertLink {
   /** Kind of the link. */
   kind: AlertLinkKind;
 
-  /** The URL. */
+  /**
+   * The URL. The scheme must be `http` or `https`. The service drops a link with a different scheme, for example `javascript:` or `data:`, and does not refuse the request.
+   */
   @maxLength(2048)
+  @pattern("^https?://")
   url: url;
 }
 

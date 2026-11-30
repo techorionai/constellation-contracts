@@ -189,7 +189,7 @@ paths:
       description: |-
         Create an alert source. The response has the token one time. The service stores only the SHA-256 hash of the token.
         The token is `pgi_` and the base64url form of 32 random bytes with no padding.
-        The operation writes an audit entry with the action `pager:alert_source:create`, the ID of the alert source, and the result. The entry has no token.
+        The operation writes an audit entry with the action `pager:alert_source:create`, the ID of the alert source, and the result. The entry has no token. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
         Error code of `Conflict`: `alert_source_name_taken`. Error code of `UnprocessableContent`: `validation_failed`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -1054,8 +1054,10 @@ paths:
       operationId: AlertSources_rotateToken
       description: |-
         Make a new token for an alert source. The response has the new token one time.
-        The previous token stays valid for 24 hours. `previousTokenExpiresAt` of the source gives the end time.
-        The operation writes an audit entry with the action `pager:alert_source:rotate_token`, the ID of the alert source, and the result. The entry has no token.
+        The body is optional. `gracePeriodSeconds` is the time that the previous token stays valid. It is 0 to 86400 seconds. The default is 86400 (24 hours). With 0, the previous token stops to be valid at once. Use 0 if the previous token leaked.
+        `previousTokenExpiresAt` of the source gives the end time. It is not present if the grace period is 0.
+        The operation writes an audit entry with the action `pager:alert_source:rotate_token`, the ID of the alert source, the value of `gracePeriodSeconds`, and the result. The entry has no token. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
+        Error code of `UnprocessableContent`: `validation_failed`.
         Error code of `NotFound`: `alert_source_not_found`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -1172,6 +1174,27 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/PagerNotFound'
+        '422':
+          description: The request is well formed, but the service cannot process its content. The response has the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PagerUnprocessableContent'
         '429':
           description: The client sent too many requests. The response has the no-store headers.
           headers:
@@ -1249,6 +1272,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/PagerServiceUnavailable'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertSourceRotate'
       x-required-scopes:
         - pager:source:write
   /v1/alerts:
@@ -1257,6 +1286,7 @@ paths:
       description: |-
         Send a trigger or a resolve for one problem. This is the intake for services.
         The key of an alert is the origin and the `dedupKey`. The origin of this operation has the kind `service` and the `app` claim of the caller.
+        The work is synchronous. The response is 201 for the outcome `created` and 200 for the other outcomes.
         A `trigger` with no open alert (`triggered` or `acknowledged`) makes a new alert. The outcome is `created`.
         A `trigger` with an open alert adds 1 to `occurrenceCount` and sets `lastTriggeredAt`. The outcome is `grouped`. A grouped trigger writes no event and no activity.
         A `resolve` with an open alert resolves it. The outcome is `resolved`. A `resolve` with no open alert gives the outcome `ignored` and no `alertId`.
@@ -1271,8 +1301,29 @@ paths:
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
       parameters: []
       responses:
-        '202':
-          description: A 202 response with the no-store headers.
+        '200':
+          description: A 200 response with the no-store headers.
+          headers:
+            Cache-Control:
+              required: true
+              description: Cache rule.
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Pragma:
+              required: true
+              description: Cache rule for old HTTP/1.0 caches.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertIntakeResult'
+        '201':
+          description: A 201 response with the no-store headers.
           headers:
             Cache-Control:
               required: true
@@ -2504,8 +2555,8 @@ paths:
         (4) The rate limit for each alert source, else 429. (5) The media type `application/json`, else 415. (6) The decode, else 400 `invalid_alert_payload`. (7) `version` is `"1"`, else 422 `unsupported_payload_version`. (8) A maximum of 100 alerts, else 422 `too_many_alerts`.
         A step runs only if the earlier steps pass. The service decodes the body only after the token check.
         The kind of the alert source must be `grafana`. A token of a source of another kind gives the same 401 `invalid_intake_token`.
-        The problem of 401 does not say if the token is unknown, expired, or for another kind. The service writes a security log entry and a metric with the reason for each 401. It writes no audit entry.
-        An accepted request writes the audit entries `pager:alert:trigger` and `pager:alert:resolve` with the actor `system`.
+        The problem of 401 does not say if the token is unknown, expired, or for another kind. The service writes a security log entry and a metric with the reason for each 401. The reason is only a code: `unknown`, `expired`, or `wrong_kind`. It writes no audit entry. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
+        An accepted request writes the audit entries `pager:alert:trigger` and `pager:alert:resolve` with the actor `system`. Each of these entries has the ID of the alert source and `token: current` or `token: previous`.
         The service reads only `version`, and for each alert `status`, `labels`, `annotations`, `startsAt`, `endsAt`, `fingerprint`, `generatorURL`, `dashboardURL`, `panelURL`, and `silenceURL`. Other fields are ignored.
         The response is 204. Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -2954,9 +3005,7 @@ components:
         - triggered
         - acknowledged
         - resolved
-      description: |-
-        Kind of an alert activity. A client must accept a kind that it does not know,
-        because a later release can add kinds.
+      description: Kind of an alert activity.
     AlertActivityPage:
       type: object
       required:
@@ -3062,7 +3111,8 @@ components:
           type: string
           format: uri
           maxLength: 2048
-          description: The URL.
+          pattern: ^https?://
+          description: The URL. The scheme must be `http` or `https`. The service drops a link with a different scheme, for example `javascript:` or `data:`, and does not refuse the request.
       description: A link that an alert source gave, for example a dashboard link of Grafana.
     AlertLinkKind:
       type: string
@@ -3200,8 +3250,7 @@ components:
           default: critical
         tokenHint:
           type: string
-          minLength: 4
-          maxLength: 4
+          pattern: ^[A-Za-z0-9_-]{4}$
           description: The last 4 characters of the token.
         createdAt:
           type: string
@@ -3214,7 +3263,7 @@ components:
         previousTokenExpiresAt:
           type: string
           format: date-time
-          description: Time when the previous token stops to be valid. Present for 24 hours after a token rotation.
+          description: Time when the previous token stops to be valid. Present after a token rotation with a grace period of more than 0 seconds.
       description: A source that sends alerts to the intake of the pager, for example one Grafana.
     AlertSourceCreate:
       type: object
@@ -3267,6 +3316,17 @@ components:
           type: string
           description: Token for the next page. No value means that this is the last page.
       description: One page of alert sources.
+    AlertSourceRotate:
+      type: object
+      properties:
+        gracePeriodSeconds:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 86400
+          description: Time in seconds that the previous token stays valid. Use 0 to stop the previous token at once.
+          default: 86400
+      description: Request to rotate the token of an alert source.
     AlertSourceToken:
       type: string
       pattern: ^pgi_[A-Za-z0-9_-]{43}$
@@ -3349,7 +3409,7 @@ components:
       enum:
         - origin
         - principal
-      description: Who resolved an alert, in an event.
+      description: Who resolved an alert, in an event. The API model `ResolverKind` in `services/pager/models/alert.tsp` has the same values. Change them together.
     EventResourceId:
       type: string
       pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
@@ -3397,10 +3457,10 @@ components:
           description: Annotations of the alert.
         startsAt:
           type: string
-          description: Start time.
+          description: Start time, as an RFC 3339 date and time.
         endsAt:
           type: string
-          description: End time.
+          description: End time, as an RFC 3339 date and time. Grafana sends `0001-01-01T00:00:00Z` for an alert that did not end.
         values:
           type: object
           additionalProperties: {}
@@ -3428,6 +3488,15 @@ components:
       description: |-
         One alert of a Grafana webhook payload. The model is open, because Grafana can add fields.
         The service reads only `status`, `labels`, `annotations`, `startsAt`, `endsAt`, `fingerprint`, `generatorURL`, `dashboardURL`, `panelURL`, and `silenceURL`.
+        The schema has no length limits on these fields, so a schema decoder does not refuse a batch because of one field.
+        The service maps each alert to the fields of `Alert` with these rules. It truncates or drops a value that is too long or not valid. It never refuses the batch because of one field.
+
+        - `dedupKey`: the `fingerprint`. If the `fingerprint` is empty, a SHA-256 hash of the sorted labels. The service truncates the value to 255 characters.
+        - `severity`: the label `severity` if it is a known severity. Else the `defaultSeverity` of the alert source.
+        - `summary`: the annotation `summary`, then the label `alertname`. The service removes control characters and truncates the value to 500 characters.
+        - `labels`: the service drops a label with a key that is not valid. It keeps a maximum of 32 entries and truncates each value to 512 characters.
+        - `links`: the service drops a link that is longer than 2048 characters or that has a scheme other than `http` or `https`.
+        - `status`: `firing` is a trigger. `resolved` is a resolve. The service ignores another value.
     GrafanaWebhookPayload:
       type: object
       required:
@@ -3451,8 +3520,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GrafanaAlert'
-          maxItems: 100
-          description: The alerts of the group. A maximum of 100.
+          description: The alerts of the group. A maximum of 100. The schema has no `maxItems`. The service checks the count at step 8 and gives 422 `too_many_alerts`.
         groupLabels:
           type: object
           additionalProperties:
@@ -4323,7 +4391,7 @@ components:
       enum:
         - origin
         - principal
-      description: Who resolved an alert.
+      description: Who resolved an alert. The event model `EventResolvedBy` in `services/pager/events/data.tsp` has the same values. Change them together.
     ResourceId:
       type: string
       pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$

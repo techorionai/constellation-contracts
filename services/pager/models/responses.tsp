@@ -26,17 +26,6 @@ model PagerCreated<T> {
   @body body: T;
 }
 
-/** A 202 response with the no-store headers. */
-model PagerAccepted<T> {
-  /** Status of the response. */
-  @statusCode statusCode: 202;
-
-  ...PagerNoStoreHeaders;
-
-  /** The accepted resource. */
-  @body body: T;
-}
-
 /** A 204 response with the no-store headers. */
 model PagerNoContent {
   /** Status of the response. */
