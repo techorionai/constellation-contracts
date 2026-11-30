@@ -1,3 +1,4 @@
+import "@typespec/openapi";
 import "@typespec/json-schema";
 
 using TypeSpec.JsonSchema;
@@ -29,6 +30,7 @@ union CustomerChangedField {
 /** Data of the event `helpdesk.ticket.created`. It has no free text and no personal data. */
 @jsonSchema
 @friendlyName("TicketCreatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model TicketCreatedData {
   /** ID of the ticket. */
   ticketId: EventResourceId;
@@ -50,6 +52,7 @@ model TicketCreatedData {
 /** Data of the event `helpdesk.ticket.updated`. It names the changed fields. It does not give their values. */
 @jsonSchema
 @friendlyName("TicketUpdatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model TicketUpdatedData {
   /** ID of the ticket. */
   ticketId: EventResourceId;
@@ -68,6 +71,7 @@ model TicketUpdatedData {
 /** Data of the event `helpdesk.ticket.status_changed`. */
 @jsonSchema
 @friendlyName("TicketStatusChangedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model TicketStatusChangedData {
   /** ID of the ticket. */
   ticketId: EventResourceId;
@@ -86,6 +90,7 @@ model TicketStatusChangedData {
 /** Data of the event `helpdesk.customer.created`. It has no personal data. */
 @jsonSchema
 @friendlyName("CustomerCreatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model CustomerCreatedData {
   /** ID of the customer. */
   customerId: EventResourceId;
@@ -94,6 +99,7 @@ model CustomerCreatedData {
 /** Data of the event `helpdesk.customer.updated`. It names the changed fields. It does not give their values. */
 @jsonSchema
 @friendlyName("CustomerUpdatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model CustomerUpdatedData {
   /** ID of the customer. */
   customerId: EventResourceId;

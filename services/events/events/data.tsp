@@ -1,3 +1,4 @@
+import "@typespec/openapi";
 import "@typespec/json-schema";
 
 using TypeSpec.JsonSchema;
@@ -30,6 +31,7 @@ union WebhookEndpointDisabledReason {
 /** Data of the event `events.webhook_endpoint.created`. It has no URL and no description. */
 @jsonSchema
 @friendlyName("WebhookEndpointCreatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointCreatedData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
@@ -38,6 +40,7 @@ model WebhookEndpointCreatedData {
 /** Data of the event `events.webhook_endpoint.updated`. It names the changed fields. It does not give their values. */
 @jsonSchema
 @friendlyName("WebhookEndpointUpdatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointUpdatedData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
@@ -52,6 +55,7 @@ model WebhookEndpointUpdatedData {
 /** Data of the event `events.webhook_endpoint.deleted`. */
 @jsonSchema
 @friendlyName("WebhookEndpointDeletedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointDeletedData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
@@ -60,6 +64,7 @@ model WebhookEndpointDeletedData {
 /** Data of the event `events.webhook_endpoint.enabled`. */
 @jsonSchema
 @friendlyName("WebhookEndpointEnabledData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointEnabledData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
@@ -68,6 +73,7 @@ model WebhookEndpointEnabledData {
 /** Data of the event `events.webhook_endpoint.disabled`. */
 @jsonSchema
 @friendlyName("WebhookEndpointDisabledData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointDisabledData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
@@ -79,6 +85,7 @@ model WebhookEndpointDisabledData {
 /** Data of the event `events.webhook_endpoint.secret_rotated`. It has no secret. */
 @jsonSchema
 @friendlyName("WebhookEndpointSecretRotatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model WebhookEndpointSecretRotatedData {
   /** ID of the endpoint. */
   endpointId: EventResourceId;
