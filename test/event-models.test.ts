@@ -27,6 +27,9 @@ const prefixes: Record<string, string> = {
   WebhookEndpointEnabledData: "webhook-endpoints",
   WebhookEndpointDisabledData: "webhook-endpoints",
   WebhookEndpointSecretRotatedData: "webhook-endpoints",
+  PagerAlertTriggeredData: "alerts",
+  PagerAlertAcknowledgedData: "alerts",
+  PagerAlertResolvedData: "alerts",
 };
 
 const services = (
@@ -82,8 +85,8 @@ const compile = (doc: Doc, name: string) =>
 
 describe("event models of all services", () => {
   // U5
-  it("U5: the loop has 19 types", () => {
-    expect(items).toHaveLength(19);
+  it("U5: the loop has 22 types", () => {
+    expect(items).toHaveLength(22);
     const found = items.map((i) => i.data).sort();
     const known = Object.keys(prefixes).sort();
     expect(

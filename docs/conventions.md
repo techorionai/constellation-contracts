@@ -353,6 +353,63 @@ A provider webhook is an operation that an external provider calls to send a not
 - The contract has no provider-specific header, property, parameter, enum value, or description. The service reads the request headers from the HTTP request, outside the generated parameters. The provider scan test of the email contract (U12 of the email service tests) checks this rule with an empty allow list.
 - Limits: a new provider that sends a `POST` with a `text/plain` body and accepts 204 needs no contract change. A provider with a different content type, or with a `GET` challenge, needs a MINOR contract change.
 
+## Intake webhooks
+
+An intake webhook is an operation that an external system calls to send alerts or events with a JSON body. The pager service has one: `GrafanaIntake_receive`. A later intake, for example for Alertmanager, uses the same rules. The rules of "Provider webhooks" apply, with the changes in this section.
+
+- The operation has `@useAuth(NoAuth)`. The emitter writes `security: [{}]`. The contract has no second bearer scheme, because a generated client would send a platform token.
+- The caller sends a static bearer token for each source: `Authorization: Bearer <token>`. The service reads the header from the HTTP request. The header is not a generated parameter. An admin creates the token with the operation that makes the alert source. The service shows the token one time and stores only its SHA-256 hash.
+- The token selects the source. The kind of the source must be the kind of the intake path. Else the service gives the same 401 `invalid_intake_token`, so a caller does not learn which sources exist.
+- The body is JSON. The operation has `@header contentType: "application/json"`.
+- The service does the checks in this order: (1) the body size, 413. (2) the rate limit for each client IP address, 429. (3) the token, 401 `invalid_intake_token` with `WWW-Authenticate: Bearer`. (4) the rate limit for each source, 429. (5) the media type, 415. (6) the decode, 400. (7) the payload version, 422. (8) the item count, 422. The service decodes the body only after the token check.
+- A 401 refusal writes a security log entry and a metric with the reason. It writes no audit entry. The problem does not say if the token is unknown, expired, or for another kind. The reason in the log entry and the metric is only a code: `unknown`, `expired`, or `wrong_kind`. The token, its hash, and the `Authorization` header value are not in logs, spans, metrics, or error bodies.
+- An accepted intake with no principal writes its audit entries with the actor `system`. Each entry has the ID of the source and `token: current` or `token: previous`.
+- The success response is 204. Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
+- The payload model is open (`additionalProperties` is true), because the sender can add fields. The doc comment of the operation lists the fields that the service reads.
+- The operation declares 429 with the required header `Retry-After`.
+
+```tsp example
+import "@typespec/http";
+import "./lib";
+
+using Http;
+using Constellation.Common;
+
+/** The sensors service API. */
+@service(#{ title: "Constellation Sensors" })
+namespace Constellation.Sensors;
+
+/** A reading that a sensor gateway sends. The model is open. */
+model Reading {
+  /** Version of the payload. */
+  version: string;
+
+  ...Record<unknown>;
+}
+
+/** The token is not valid. The response has the header `WWW-Authenticate: Bearer`. */
+@error
+model InvalidIntakeToken {
+  ...Unauthorized;
+
+  /** Challenge. */
+  @header("WWW-Authenticate") wwwAuthenticate: string;
+}
+
+/** Operations for sensor gateways. */
+@route("/v1/intake")
+interface Intake {
+  /** Receive a reading. The gateway sends `Authorization: Bearer <token>`. */
+  @useAuth(NoAuth)
+  @route("/sensors")
+  @post
+  receive(@header contentType: "application/json", @body reading: Reading):
+    | { @statusCode statusCode: 204; }
+    | InvalidIntakeToken
+    | TooManyRequests;
+}
+```
+
 ## Idempotency-Key
 
 An operation that sends a message can accept the optional request header `Idempotency-Key`. The email operation `Messages_send` is the first one. Another service can use the same rules.

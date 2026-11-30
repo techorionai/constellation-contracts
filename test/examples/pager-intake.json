@@ -1,0 +1,12 @@
+{
+  "trigger": {
+    "action": "trigger",
+    "dedupKey": "disk-full:host-1",
+    "severity": "critical",
+    "summary": "Disk is full on host-1",
+    "details": "The disk /var is at 100 percent.",
+    "labels": { "host": "host-1", "env": "prod" },
+    "resource": { "app": "helpdesk", "type": "ticket", "id": "T-100" }
+  },
+  "resolve": { "action": "resolve", "dedupKey": "disk-full:host-1" }
+}

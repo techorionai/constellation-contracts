@@ -1,0 +1,55 @@
+{
+  "PagerAlertTriggeredData": {
+    "valid": [
+      {
+        "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "originKind": "grafana",
+        "severity": "critical"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "summary property",
+        "value": {
+          "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "originKind": "service",
+          "severity": "warning",
+          "summary": "Disk full"
+        }
+      },
+      {
+        "rule": "unknown severity",
+        "value": {
+          "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "originKind": "service",
+          "severity": "fatal"
+        }
+      }
+    ]
+  },
+  "PagerAlertAcknowledgedData": {
+    "valid": [{ "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88" }],
+    "invalid": [
+      {
+        "rule": "uppercase alert ID",
+        "value": { "alertId": "0192F4C0-7B1A-7C3E-9A55-3F2D1C0B9A88" }
+      }
+    ]
+  },
+  "PagerAlertResolvedData": {
+    "valid": [
+      { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "origin" },
+      { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "principal" }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown resolver",
+        "value": { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "system" }
+      },
+      {
+        "rule": "no resolver",
+        "value": { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88" }
+      }
+    ]
+  }
+}
