@@ -1,0 +1,17 @@
+[
+  {
+    "type": "pager.alert.triggered",
+    "description": "The service made a new alert.",
+    "data": "PagerAlertTriggeredData"
+  },
+  {
+    "type": "pager.alert.acknowledged",
+    "description": "A principal acknowledged an alert.",
+    "data": "PagerAlertAcknowledgedData"
+  },
+  {
+    "type": "pager.alert.resolved",
+    "description": "The origin or a principal resolved an alert.",
+    "data": "PagerAlertResolvedData"
+  }
+]
