@@ -6,7 +6,6 @@ namespace Constellation.Email;
 @friendlyName("EmailMessageSentEvent")
 model EmailMessageSentEvent is CloudEvent<EmailMessageSentData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageSentEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -16,7 +15,6 @@ model EmailMessageSentEvent is CloudEvent<EmailMessageSentData>;
 @friendlyName("EmailMessageFailedEvent")
 model EmailMessageFailedEvent is CloudEvent<EmailMessageFailedData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageFailedEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -26,7 +24,6 @@ model EmailMessageFailedEvent is CloudEvent<EmailMessageFailedData>;
 @friendlyName("EmailMessageSuppressedEvent")
 model EmailMessageSuppressedEvent is CloudEvent<EmailMessageSuppressedData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageSuppressedEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -36,7 +33,6 @@ model EmailMessageSuppressedEvent is CloudEvent<EmailMessageSuppressedData>;
 @friendlyName("EmailMessageDeliveredEvent")
 model EmailMessageDeliveredEvent is CloudEvent<EmailMessageDeliveredData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageDeliveredEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -46,7 +42,6 @@ model EmailMessageDeliveredEvent is CloudEvent<EmailMessageDeliveredData>;
 @friendlyName("EmailMessageBouncedEvent")
 model EmailMessageBouncedEvent is CloudEvent<EmailMessageBouncedData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageBouncedEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -56,7 +51,6 @@ model EmailMessageBouncedEvent is CloudEvent<EmailMessageBouncedData>;
 @friendlyName("EmailMessageComplainedEvent")
 model EmailMessageComplainedEvent is CloudEvent<EmailMessageComplainedData>;
 
-/** The subject is `messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailMessageComplainedEvent.subject,
   "^messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -66,7 +60,6 @@ model EmailMessageComplainedEvent is CloudEvent<EmailMessageComplainedData>;
 @friendlyName("EmailInboundReceivedEvent")
 model EmailInboundReceivedEvent is CloudEvent<EmailInboundReceivedData>;
 
-/** The subject is `inbound-messages/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   EmailInboundReceivedEvent.subject,
   "^inbound-messages/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

@@ -1,5 +1,6 @@
 import Ajv2020 from "ajv/dist/2020.js";
-import { readFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
@@ -28,7 +29,15 @@ const prefixes: Record<string, string> = {
   WebhookEndpointSecretRotatedData: "webhook-endpoints",
 };
 
-const services = ["identity", "helpdesk", "email", "events"];
+const services = (
+  await readdir(join(root, "services"), { withFileTypes: true })
+)
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .filter((n) =>
+    existsSync(join(root, "services", n, "events", "event-types.json")),
+  )
+  .sort();
 const uuid = "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88";
 
 const read = async (...parts: string[]) =>
@@ -75,9 +84,13 @@ describe("event models of all services", () => {
   // U5
   it("U5: the loop has 19 types", () => {
     expect(items).toHaveLength(19);
-    expect(items.map((i) => i.data).sort()).toEqual(
-      Object.keys(prefixes).sort(),
-    );
+    const found = items.map((i) => i.data).sort();
+    const known = Object.keys(prefixes).sort();
+    expect(
+      found.filter((d) => !known.includes(d)),
+      "event type with no subject prefix in the test",
+    ).toEqual([]);
+    expect(found).toEqual(known);
   });
 
   describe.each(items)("$data", (item) => {
@@ -100,7 +113,9 @@ describe("event models of all services", () => {
     // U3
     it("U3: the event model has a data reference and a subject pattern", () => {
       const props = doc.components.schemas[event].properties;
-      expect(JSON.stringify(props.data)).toContain(`/${data}"`);
+      expect(JSON.stringify(props.data)).toContain(
+        `"$ref":"#/components/schemas/${data}"`,
+      );
       expect(props.subject.pattern).toBeDefined();
     });
 
@@ -127,11 +142,20 @@ describe("event models of all services", () => {
   // U6
   it("U6: shared and audit models stay open", () => {
     const email = items.find((i) => i.service === "email")!.doc;
-    expect(
-      email.components.schemas.InboundVerdicts.additionalProperties,
-    ).not.toBe(false);
-    expect(email.components.schemas.EmailSend?.additionalProperties).not.toBe(
-      false,
+    const common = parse(
+      readFileSync(
+        join(root, "generated", "openapi", "Constellation.Common.openapi.yaml"),
+        "utf8",
+      ),
     );
+    const open = [
+      email.components.schemas.InboundVerdicts,
+      common.components.schemas.AuditEntryData,
+      email.components.schemas.SendMessageRequest,
+    ];
+    for (const schema of open) {
+      expect(schema).toBeDefined();
+      expect(schema.additionalProperties).not.toBe(false);
+    }
   });
 });

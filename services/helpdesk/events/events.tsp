@@ -6,7 +6,6 @@ namespace Constellation.Helpdesk;
 @friendlyName("TicketCreatedEvent")
 model TicketCreatedEvent is CloudEvent<TicketCreatedData>;
 
-/** The subject is `tickets/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   TicketCreatedEvent.subject,
   "^tickets/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -16,7 +15,6 @@ model TicketCreatedEvent is CloudEvent<TicketCreatedData>;
 @friendlyName("TicketUpdatedEvent")
 model TicketUpdatedEvent is CloudEvent<TicketUpdatedData>;
 
-/** The subject is `tickets/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   TicketUpdatedEvent.subject,
   "^tickets/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -26,7 +24,6 @@ model TicketUpdatedEvent is CloudEvent<TicketUpdatedData>;
 @friendlyName("TicketStatusChangedEvent")
 model TicketStatusChangedEvent is CloudEvent<TicketStatusChangedData>;
 
-/** The subject is `tickets/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   TicketStatusChangedEvent.subject,
   "^tickets/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -36,7 +33,6 @@ model TicketStatusChangedEvent is CloudEvent<TicketStatusChangedData>;
 @friendlyName("CustomerCreatedEvent")
 model CustomerCreatedEvent is CloudEvent<CustomerCreatedData>;
 
-/** The subject is `customers/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   CustomerCreatedEvent.subject,
   "^customers/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -46,7 +42,6 @@ model CustomerCreatedEvent is CloudEvent<CustomerCreatedData>;
 @friendlyName("CustomerUpdatedEvent")
 model CustomerUpdatedEvent is CloudEvent<CustomerUpdatedData>;
 
-/** The subject is `customers/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   CustomerUpdatedEvent.subject,
   "^customers/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

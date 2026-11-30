@@ -6,7 +6,6 @@ namespace Constellation.Events;
 @friendlyName("WebhookEndpointCreatedEvent")
 model WebhookEndpointCreatedEvent is CloudEvent<WebhookEndpointCreatedData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointCreatedEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -16,7 +15,6 @@ model WebhookEndpointCreatedEvent is CloudEvent<WebhookEndpointCreatedData>;
 @friendlyName("WebhookEndpointUpdatedEvent")
 model WebhookEndpointUpdatedEvent is CloudEvent<WebhookEndpointUpdatedData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointUpdatedEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -26,7 +24,6 @@ model WebhookEndpointUpdatedEvent is CloudEvent<WebhookEndpointUpdatedData>;
 @friendlyName("WebhookEndpointDeletedEvent")
 model WebhookEndpointDeletedEvent is CloudEvent<WebhookEndpointDeletedData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointDeletedEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -36,7 +33,6 @@ model WebhookEndpointDeletedEvent is CloudEvent<WebhookEndpointDeletedData>;
 @friendlyName("WebhookEndpointEnabledEvent")
 model WebhookEndpointEnabledEvent is CloudEvent<WebhookEndpointEnabledData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointEnabledEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -46,7 +42,6 @@ model WebhookEndpointEnabledEvent is CloudEvent<WebhookEndpointEnabledData>;
 @friendlyName("WebhookEndpointDisabledEvent")
 model WebhookEndpointDisabledEvent is CloudEvent<WebhookEndpointDisabledData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointDisabledEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -57,7 +52,6 @@ model WebhookEndpointDisabledEvent is CloudEvent<WebhookEndpointDisabledData>;
 model WebhookEndpointSecretRotatedEvent
   is CloudEvent<WebhookEndpointSecretRotatedData>;
 
-/** The subject is `webhook-endpoints/` and the lowercase UUID of the resource. The pattern is RE2 syntax. */
 @@pattern(
   WebhookEndpointSecretRotatedEvent.subject,
   "^webhook-endpoints/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
