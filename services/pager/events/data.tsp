@@ -103,7 +103,7 @@ model PagerNotificationFailedData {
   failureCode: EventNotificationFailureCode;
 }
 
-/** Data of the event `pager.notification_channel.disabled`. The service disabled a channel because the receiver answered with 410. It has no URL and no address. */
+/** Data of the event `pager.notification_channel.disabled`. The service disabled a channel because the receiver answered with 410. It has no URL and no address. The service also writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`. */
 @jsonSchema
 @friendlyName("PagerNotificationChannelDisabledData")
 @TypeSpec.OpenAPI.extension("additionalProperties", false)

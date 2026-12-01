@@ -4,7 +4,12 @@ using Constellation.Common;
 
 namespace Constellation.Pager;
 
-/** Operations on notification channels. */
+/**
+ * Operations on notification channels.
+ * Each operation needs a token with the single audience `pager`. An array of audiences, even `["pager"]`, gives 401.
+ * Each operation that writes (create, update, delete, test, and rotate the secret) writes an audit entry. A 403 writes an entry with the result `denied`. A 422 writes an entry with the result `invalid`.
+ * No log record, span attribute, metric label, or error body of any operation, or of the background send, has a webhook URL, an address, or a secret. This includes the attributes `url.full` and `http.url`, and the URL in an error message of the HTTP client.
+ */
 @route("/v1/notification-channels")
 interface NotificationChannels {
   /**
@@ -39,7 +44,7 @@ interface NotificationChannels {
    * The channels `slack`, `teams`, `discord`, and email have no signing secret. The service stores the webhook URL in its secrets store.
    * The webhook URL follows the rules of `docs/conventions.md`, section "Outgoing webhooks". A violation of the form gives 422 `invalid_webhook_url`. A refused address gives 422 `webhook_url_refused`.
    * The operation writes an audit entry with the action `pager:notification_channel:create`, the ID of the channel, and the result. The entry has no webhook URL, no address, and no secret.
-   * No log record, span attribute, metric label, or error body has a webhook URL, an address, or a secret.
+   * The rules of the interface about the log, the single audience, and the audit results `denied` and `invalid` apply.
    * Error code of `Conflict`: `notification_channel_name_taken`. Error code of `UnprocessableContent`: `validation_failed`, `invalid_webhook_url`, or `webhook_url_refused`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -56,6 +61,7 @@ interface NotificationChannels {
    * Change a notification channel. A field that is not in the body does not change. A body with no field gives 400 `empty_update`.
    * `kind` and `format` cannot change. A field of the other kind gives 422 `validation_failed`.
    * `enabled` `false` sets `disabledReason` to `admin`. `enabled` `true` clears `disabledReason`, also the value `gone`.
+   * When a receiver answers 410, the service disables the channel with `disabledReason` `gone`. It writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`.
    * The operation writes an audit entry with the action `pager:notification_channel:update`, the ID of the channel, the names of the changed fields, and the result. The entry has no webhook URL, no address, and no secret.
    * Error code of `NotFound`: `notification_channel_not_found`. Error code of `Conflict`: `notification_channel_name_taken`. Error code of `UnprocessableContent`: `validation_failed`, `invalid_webhook_url`, or `webhook_url_refused`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.

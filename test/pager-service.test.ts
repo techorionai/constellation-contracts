@@ -9,6 +9,7 @@ import {
   loadCommon,
   root,
   schemaValidator,
+  subjectPrefixes,
   type Doc,
 } from "./helpers.js";
 
@@ -90,14 +91,13 @@ const eventModels = [
   "PagerNotificationChannelDisabledData",
 ];
 
-/** The subject prefix of each event data model. */
-const subjectPrefix: Record<string, string> = {
-  PagerAlertTriggeredData: "alerts",
-  PagerAlertAcknowledgedData: "alerts",
-  PagerAlertResolvedData: "alerts",
-  PagerNotificationFailedData: "notifications",
-  PagerNotificationChannelDisabledData: "notification-channels",
-};
+/** Request models that can have a `url` property. `AlertLink` has a link URL, not a webhook URL. The other names are the request models of channels. */
+const urlAllowed = new Set([
+  "AlertLink",
+  "EmailChannelCreate",
+  "WebhookChannelCreate",
+  "NotificationChannelUpdate",
+]);
 
 interface Operation {
   id: string;
@@ -357,7 +357,7 @@ describe("pager service contract", () => {
     }
   });
 
-  // U11
+  // U11 (issue 38 U14: the paths of the 2 new action operations)
   it("U11: action paths have the action as own segment", () => {
     for (const path of [
       "/v1/alerts/{id}/acknowledge",
@@ -374,7 +374,7 @@ describe("pager service contract", () => {
     }
   });
 
-  // U12
+  // U12 (issue 38 U8: the 5 pager types, closed data, subjects)
   it("U12: event data examples and the named CloudEvent models", async () => {
     const examples = await json("test", "examples", "pager-events.json");
     const list = await json("services", "pager", "events", "event-types.json");
@@ -387,7 +387,7 @@ describe("pager service contract", () => {
         { $ref: `#/components/schemas/${item.data}` },
       ]);
       const re = new RegExp(doc.components.schemas[event].properties.subject.pattern);
-      const prefix = subjectPrefix[item.data];
+      const prefix = subjectPrefixes[item.data];
       expect(re.test(`${prefix}/0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88`), event).toBe(true);
       expect(re.test(`${prefix}/ABC`), event).toBe(false);
       expect(examples[item.data].valid.length, item.data).toBeGreaterThan(0);
@@ -399,6 +399,7 @@ describe("pager service contract", () => {
     }
   });
 
+  // U13 (issue 38 U13 is the test U5 of the group "notification channels")
   // U13
   // The conventions section "Intake webhooks" has `tsp example` blocks. test/docs.test.ts compiles them.
   it("U13: the conventions have the section Intake webhooks", async () => {
@@ -407,7 +408,7 @@ describe("pager service contract", () => {
     expect(text).toContain("invalid_intake_token");
   });
 
-  // U14
+  // U14 (issue 38 U12: 429 on each of the 22 operations)
   it("U14: 429 with a required Retry-After on each operation", () => {
     for (const o of ops) {
       const r429 = o.op.responses["429"];
@@ -447,15 +448,9 @@ describe("pager service contract", () => {
 
     it("U5: no response has a webhook URL, and the secret is in one model only", async () => {
       const schemas: Record<string, Doc> = doc.components.schemas;
-      const requests = new Set([
-        "EmailChannelCreate",
-        "WebhookChannelCreate",
-        "NotificationChannelUpdate",
-      ]);
       for (const [name, schema] of Object.entries(schemas)) {
         const props = Object.keys(schema.properties ?? {});
-        // AlertLink has a link `url` that is not a webhook URL.
-        if (!requests.has(name) && name !== "AlertLink") expect(props, name).not.toContain("url");
+        if (!urlAllowed.has(name)) expect(props, name).not.toContain("url");
         if (name !== "NotificationChannelWithSecret") {
           expect(props, name).not.toContain("signingSecret");
         }
@@ -543,12 +538,45 @@ describe("pager service contract", () => {
       const all = Object.values(byId)
         .map((o) => o.op.description as string)
         .join("\n");
-      for (const action of ["create", "update", "delete", "test", "rotate_secret"]) {
+      for (const action of ["create", "update", "delete", "test", "rotate_secret", "disable"]) {
         expect(all, action).toContain(`pager:notification_channel:${action}`);
       }
+      expect(all).toContain("the actor `system`");
       const events = doc.components.schemas;
       expect(events.PagerNotificationFailedData.additionalProperties).toBe(false);
       expect(events.PagerNotificationChannelDisabledData.additionalProperties).toBe(false);
+    });
+    // Issue 38 U9: the section "Outgoing webhooks" has the pager rules. It has no new `tsp example` block. test/docs.test.ts compiles the blocks of the old text.
+    it("U9: the conventions name the pager channel rules, with no new tsp example block", async () => {
+      const text = await readFile(join(root, "docs", "conventions.md"), "utf8");
+      const start = text.indexOf("## Outgoing webhooks");
+      const end = text.indexOf("### Endpoint URL", start);
+      const section = text.slice(start, end);
+      expect(section).toContain("/v1/notification-channels");
+      expect(section).toContain("single audience `pager`");
+      expect(section).toContain("`denied`");
+      expect(section).toContain("`invalid`");
+      expect(section).toContain("`url.full`");
+      expect(section).toContain("`pager:notification_channel:disable`");
+      expect(section).not.toContain("```tsp example");
+    });
+
+    it("the interface text has the log, audience, and audit rules", async () => {
+      const source = await readFile(
+        join(root, "services", "pager", "operations", "channels.tsp"),
+        "utf8",
+      );
+      const head = source.slice(0, source.indexOf("interface NotificationChannels"));
+      for (const text of [
+        "single audience `pager`",
+        "the result `denied`",
+        "the result `invalid`",
+        "`url.full`",
+        "`http.url`",
+        "error message of the HTTP client",
+      ]) {
+        expect(head, text).toContain(text);
+      }
     });
   });
 });

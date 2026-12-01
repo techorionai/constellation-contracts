@@ -3163,7 +3163,7 @@ paths:
         The channels `slack`, `teams`, `discord`, and email have no signing secret. The service stores the webhook URL in its secrets store.
         The webhook URL follows the rules of `docs/conventions.md`, section "Outgoing webhooks". A violation of the form gives 422 `invalid_webhook_url`. A refused address gives 422 `webhook_url_refused`.
         The operation writes an audit entry with the action `pager:notification_channel:create`, the ID of the channel, and the result. The entry has no webhook URL, no address, and no secret.
-        No log record, span attribute, metric label, or error body has a webhook URL, an address, or a secret.
+        The rules of the interface about the log, the single audience, and the audit results `denied` and `invalid` apply.
         Error code of `Conflict`: `notification_channel_name_taken`. Error code of `UnprocessableContent`: `validation_failed`, `invalid_webhook_url`, or `webhook_url_refused`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -3585,6 +3585,7 @@ paths:
         Change a notification channel. A field that is not in the body does not change. A body with no field gives 400 `empty_update`.
         `kind` and `format` cannot change. A field of the other kind gives 422 `validation_failed`.
         `enabled` `false` sets `disabledReason` to `admin`. `enabled` `true` clears `disabledReason`, also the value `gone`.
+        When a receiver answers 410, the service disables the channel with `disabledReason` `gone`. It writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`.
         The operation writes an audit entry with the action `pager:notification_channel:update`, the ID of the channel, the names of the changed fields, and the result. The entry has no webhook URL, no address, and no secret.
         Error code of `NotFound`: `notification_channel_not_found`. Error code of `Conflict`: `notification_channel_name_taken`. Error code of `UnprocessableContent`: `validation_failed`, `invalid_webhook_url`, or `webhook_url_refused`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
@@ -5304,7 +5305,7 @@ components:
       enum:
         - admin
         - gone
-      description: 'Why a channel is disabled. `admin`: an admin set `enabled` to `false`. `gone`: the receiver answered with 410.'
+      description: 'Why a channel is disabled. `admin`: an admin set `enabled` to `false`. `gone`: the receiver answered with 410. The automatic disable writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`.'
     ChannelKind:
       type: string
       enum:
@@ -6386,7 +6387,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/EventChannelDisabledReason'
           description: Why the channel is disabled.
-      description: Data of the event `pager.notification_channel.disabled`. The service disabled a channel because the receiver answered with 410. It has no URL and no address.
+      description: Data of the event `pager.notification_channel.disabled`. The service disabled a channel because the receiver answered with 410. It has no URL and no address. The service also writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`.
       additionalProperties: false
     PagerNotificationChannelDisabledEvent:
       type: object

@@ -36,7 +36,7 @@ union WebhookFormat {
   "generic",
 }
 
-/** Why a channel is disabled. `admin`: an admin set `enabled` to `false`. `gone`: the receiver answered with 410. */
+/** Why a channel is disabled. `admin`: an admin set `enabled` to `false`. `gone`: the receiver answered with 410. The automatic disable writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`. */
 @friendlyName("ChannelDisabledReason")
 union ChannelDisabledReason {
   "admin",
