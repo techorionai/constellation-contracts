@@ -576,6 +576,10 @@ An application gives a `LinkTemplateSet`. A client builds a link from `baseUrl` 
 
 The events service sends events to external receivers. An admin registers a webhook endpoint with the operations of `/v1/webhook-endpoints`. The pager and later receivers use the same rules.
 
+The pager sends alert changes to receivers with notification channels (`/v1/notification-channels`). A webhook channel has the format `slack`, `teams`, `discord`, or `generic`. Only the `generic` format has a signing secret and the Standard Webhooks headers. The pager uses the URL rules and the address rules of this section. Each operation of `/v1/notification-channels` needs a token with the single audience `pager`. A 403 writes an audit entry with the result `denied`, and a 422 writes one with the result `invalid`, as in "Operations" below. No log record, span attribute, metric label, or error body of a channel operation or of the background send has a webhook URL, an address, or a secret. This includes the attributes `url.full` and `http.url`, and the URL in an error message of the HTTP client. The automatic disable of a channel (410) writes an audit entry with the action `pager:notification_channel:disable` and the actor `system`.
+
+A receiver URL with a token in its path, for example a Slack, Teams, or Discord URL, is a secret. The URL is write-only. Only the create and update requests have it. No response, audit entry, event, or notification log has the URL. A response has only the host (`urlHost`). The pager is an exception to the rule that a reader of the endpoint gets the full URL.
+
 ### Operations
 
 - Each operation of `/v1/webhook-endpoints`, also the delivery and replay operations, needs a token with the single audience `events`. An array of audiences, even `["events"]`, gives 401. This stops the use of a token that was issued for more than one audience.

@@ -125,3 +125,31 @@ export async function loadPagingFixture(): Promise<{
     doc: result.files["Fixture.Paging.openapi.yaml"],
   };
 }
+
+/** The subject prefix of each event data model. */
+export const subjectPrefixes: Record<string, string> = {
+  ApiTokenRevokedData: "api-tokens",
+  TicketCreatedData: "tickets",
+  TicketUpdatedData: "tickets",
+  TicketStatusChangedData: "tickets",
+  CustomerCreatedData: "customers",
+  CustomerUpdatedData: "customers",
+  EmailMessageSentData: "messages",
+  EmailMessageFailedData: "messages",
+  EmailMessageSuppressedData: "messages",
+  EmailMessageDeliveredData: "messages",
+  EmailMessageBouncedData: "messages",
+  EmailMessageComplainedData: "messages",
+  EmailInboundReceivedData: "inbound-messages",
+  WebhookEndpointCreatedData: "webhook-endpoints",
+  WebhookEndpointUpdatedData: "webhook-endpoints",
+  WebhookEndpointDeletedData: "webhook-endpoints",
+  WebhookEndpointEnabledData: "webhook-endpoints",
+  WebhookEndpointDisabledData: "webhook-endpoints",
+  WebhookEndpointSecretRotatedData: "webhook-endpoints",
+  PagerAlertTriggeredData: "alerts",
+  PagerAlertAcknowledgedData: "alerts",
+  PagerAlertResolvedData: "alerts",
+  PagerNotificationFailedData: "notifications",
+  PagerNotificationChannelDisabledData: "notification-channels",
+};

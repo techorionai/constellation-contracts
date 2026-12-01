@@ -9,7 +9,7 @@ namespace Constellation.Pager;
 interface AlertActivities {
   /**
    * List the activities of an alert. The order is time ascending, then `id` ascending.
-   * The kinds are `triggered`, `acknowledged`, and `resolved`. A client must accept a kind that it does not know, because a later release can add kinds.
+   * The kinds are `triggered`, `acknowledged`, `resolved`, `notification_sent`, and `notification_failed`. A client must accept a kind that it does not know, because a later release can add kinds.
    * The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
    * Error code of `NotFound`: `alert_not_found`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.

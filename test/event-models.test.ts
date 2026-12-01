@@ -4,33 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
-import { root, type Doc } from "./helpers.js";
-
-/** The subject prefix of each event data model. */
-const prefixes: Record<string, string> = {
-  ApiTokenRevokedData: "api-tokens",
-  TicketCreatedData: "tickets",
-  TicketUpdatedData: "tickets",
-  TicketStatusChangedData: "tickets",
-  CustomerCreatedData: "customers",
-  CustomerUpdatedData: "customers",
-  EmailMessageSentData: "messages",
-  EmailMessageFailedData: "messages",
-  EmailMessageSuppressedData: "messages",
-  EmailMessageDeliveredData: "messages",
-  EmailMessageBouncedData: "messages",
-  EmailMessageComplainedData: "messages",
-  EmailInboundReceivedData: "inbound-messages",
-  WebhookEndpointCreatedData: "webhook-endpoints",
-  WebhookEndpointUpdatedData: "webhook-endpoints",
-  WebhookEndpointDeletedData: "webhook-endpoints",
-  WebhookEndpointEnabledData: "webhook-endpoints",
-  WebhookEndpointDisabledData: "webhook-endpoints",
-  WebhookEndpointSecretRotatedData: "webhook-endpoints",
-  PagerAlertTriggeredData: "alerts",
-  PagerAlertAcknowledgedData: "alerts",
-  PagerAlertResolvedData: "alerts",
-};
+import { root, subjectPrefixes as prefixes, type Doc } from "./helpers.js";
 
 const services = (
   await readdir(join(root, "services"), { withFileTypes: true })
@@ -85,8 +59,8 @@ const compile = (doc: Doc, name: string) =>
 
 describe("event models of all services", () => {
   // U5
-  it("U5: the loop has 22 types", () => {
-    expect(items).toHaveLength(22);
+  it("U5: the loop has 24 types", () => {
+    expect(items).toHaveLength(24);
     const found = items.map((i) => i.data).sort();
     const known = Object.keys(prefixes).sort();
     expect(

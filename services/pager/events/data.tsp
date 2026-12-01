@@ -69,3 +69,48 @@ model PagerAlertResolvedData {
   /** Tells if the origin or a principal resolved the alert. */
   resolvedBy: EventResolvedBy;
 }
+
+/** Why a notification failed, in an event. The API model `NotificationFailureCode` in `services/pager/models/notification.tsp` has the same values. Change them together. */
+@friendlyName("EventNotificationFailureCode")
+union EventNotificationFailureCode {
+  "permanent_rejection",
+  "attempts_exhausted",
+  "channel_gone",
+  "channel_deleted",
+}
+
+/** Why a channel is disabled, in an event. The service writes only `gone`. An admin disable writes no event. */
+@friendlyName("EventChannelDisabledReason")
+union EventChannelDisabledReason {
+  "gone",
+}
+
+/** Data of the event `pager.notification.failed`. A notification failed for good. It has no URL and no address. A reader gets the details with the notification log. */
+@jsonSchema
+@friendlyName("PagerNotificationFailedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model PagerNotificationFailedData {
+  /** ID of the notification. */
+  notificationId: EventResourceId;
+
+  /** ID of the alert. Not present for a test notification. */
+  alertId?: EventResourceId;
+
+  /** ID of the channel. */
+  channelId: EventResourceId;
+
+  /** Why the notification failed. */
+  failureCode: EventNotificationFailureCode;
+}
+
+/** Data of the event `pager.notification_channel.disabled`. The service disabled a channel because the receiver answered with 410. It has no URL and no address. The service also writes an audit entry with the action `pager:notification_channel:disable`, the actor `system`, the ID of the channel, and the reason `gone`. */
+@jsonSchema
+@friendlyName("PagerNotificationChannelDisabledData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model PagerNotificationChannelDisabledData {
+  /** ID of the channel. */
+  channelId: EventResourceId;
+
+  /** Why the channel is disabled. */
+  reason: EventChannelDisabledReason;
+}

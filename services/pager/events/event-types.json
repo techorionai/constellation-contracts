@@ -13,5 +13,15 @@
     "type": "pager.alert.resolved",
     "description": "The origin or a principal resolved an alert.",
     "data": "PagerAlertResolvedData"
+  },
+  {
+    "type": "pager.notification.failed",
+    "description": "A notification failed for good.",
+    "data": "PagerNotificationFailedData"
+  },
+  {
+    "type": "pager.notification_channel.disabled",
+    "description": "The service disabled a notification channel because the receiver is gone.",
+    "data": "PagerNotificationChannelDisabledData"
   }
 ]

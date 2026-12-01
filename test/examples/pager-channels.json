@@ -1,0 +1,106 @@
+{
+  "create": {
+    "email": {
+      "kind": "email",
+      "name": "oncall-email",
+      "addresses": ["oncall@example.com"],
+      "minSeverity": "warning",
+      "notifyOn": ["triggered", "resolved"]
+    },
+    "webhook": {
+      "kind": "webhook",
+      "name": "ops-slack",
+      "format": "slack",
+      "url": "https://hooks.example.com/services/T000/B000/XXXXXXXX"
+    },
+    "webhookHttp": {
+      "kind": "webhook",
+      "name": "local-receiver",
+      "format": "generic",
+      "url": "http://receiver.internal.example:8080/pager"
+    }
+  },
+  "activity": {
+    "sent": {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a01",
+      "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a02",
+      "kind": "notification_sent",
+      "at": "2026-12-01T10:00:00Z",
+      "occurrenceCount": 1,
+      "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a03",
+      "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a04"
+    },
+    "failed": {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a05",
+      "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a02",
+      "kind": "notification_failed",
+      "at": "2026-12-01T10:05:00Z",
+      "occurrenceCount": 3,
+      "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a06",
+      "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a04"
+    }
+  },
+  "body": {
+    "triggered": {
+      "type": "triggered",
+      "sentAt": "2026-12-01T10:00:01Z",
+      "alert": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a02",
+        "origin": { "kind": "service", "app": "helpdesk" },
+        "dedupKey": "queue-depth",
+        "status": "triggered",
+        "severity": "critical",
+        "summary": "Queue depth is high",
+        "labels": {},
+        "links": [],
+        "occurrenceCount": 1,
+        "firstTriggeredAt": "2026-12-01T10:00:00Z",
+        "lastTriggeredAt": "2026-12-01T10:00:00Z",
+        "createdAt": "2026-12-01T10:00:00Z",
+        "updatedAt": "2026-12-01T10:00:00Z"
+      }
+    },
+    "test": {
+      "type": "test",
+      "sentAt": "2026-12-01T10:00:01Z"
+    }
+  },
+  "responses": {
+    "notification": {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a03",
+      "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a02",
+      "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a04",
+      "trigger": "triggered",
+      "status": "failed",
+      "attempts": 5,
+      "failureCode": "attempts_exhausted",
+      "lastErrorKind": "timeout",
+      "createdAt": "2026-12-01T10:00:00Z",
+      "updatedAt": "2026-12-01T10:30:00Z"
+    },
+    "testNotification": {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a07",
+      "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a04",
+      "trigger": "test",
+      "status": "pending",
+      "attempts": 0,
+      "createdAt": "2026-12-01T10:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    },
+    "withSecret": {
+      "channel": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a04",
+        "name": "ops-webhook",
+        "kind": "webhook",
+        "enabled": true,
+        "minSeverity": "warning",
+        "notifyOn": ["triggered", "acknowledged", "resolved"],
+        "format": "generic",
+        "urlHost": "receiver.example.com",
+        "createdAt": "2026-12-01T10:00:00Z",
+        "updatedAt": "2026-12-01T10:00:00Z"
+      },
+      "signingSecret": "whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+  }
+}
