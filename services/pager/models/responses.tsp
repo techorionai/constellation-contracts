@@ -33,3 +33,14 @@ model PagerNoContent {
 
   ...PagerNoStoreHeaders;
 }
+
+/** A 202 response with the no-store headers. */
+model PagerAccepted<T> {
+  /** Status of the response. */
+  @statusCode statusCode: 202;
+
+  ...PagerNoStoreHeaders;
+
+  /** The body. */
+  @body body: T;
+}

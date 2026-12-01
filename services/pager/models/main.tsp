@@ -6,3 +6,5 @@ import "./intake.tsp";
 import "./activity.tsp";
 import "./source.tsp";
 import "./grafana.tsp";
+import "./channel.tsp";
+import "./notification.tsp";
