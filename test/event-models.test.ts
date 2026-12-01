@@ -30,6 +30,8 @@ const prefixes: Record<string, string> = {
   PagerAlertTriggeredData: "alerts",
   PagerAlertAcknowledgedData: "alerts",
   PagerAlertResolvedData: "alerts",
+  PagerNotificationFailedData: "notifications",
+  PagerNotificationChannelDisabledData: "notification-channels",
 };
 
 const services = (
@@ -85,8 +87,8 @@ const compile = (doc: Doc, name: string) =>
 
 describe("event models of all services", () => {
   // U5
-  it("U5: the loop has 22 types", () => {
-    expect(items).toHaveLength(22);
+  it("U5: the loop has 24 types", () => {
+    expect(items).toHaveLength(24);
     const found = items.map((i) => i.data).sort();
     const known = Object.keys(prefixes).sort();
     expect(

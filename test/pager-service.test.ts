@@ -37,6 +37,27 @@ const expected: [string, string, string, string, string][] = [
     "pager:source:write",
     "200",
   ],
+  ["NotificationChannels_list", "get", "/v1/notification-channels", "pager:channel:read", "200"],
+  ["NotificationChannels_get", "get", "/v1/notification-channels/{id}", "pager:channel:read", "200"],
+  ["NotificationChannels_create", "post", "/v1/notification-channels", "pager:channel:write", "201"],
+  ["NotificationChannels_update", "patch", "/v1/notification-channels/{id}", "pager:channel:write", "200"],
+  ["NotificationChannels_delete", "delete", "/v1/notification-channels/{id}", "pager:channel:write", "204"],
+  ["NotificationChannels_test", "post", "/v1/notification-channels/{id}/test", "pager:channel:write", "202"],
+  [
+    "NotificationChannels_rotateSecret",
+    "post",
+    "/v1/notification-channels/{id}/rotate-secret",
+    "pager:channel:write",
+    "200",
+  ],
+  [
+    "NotificationChannels_listNotifications",
+    "get",
+    "/v1/notification-channels/{id}/notifications",
+    "pager:channel:read",
+    "200",
+  ],
+  ["Notifications_list", "get", "/v1/alerts/{id}/notifications", "pager:alert:read", "200"],
 ];
 
 const intakeOp = "GrafanaIntake_receive";
@@ -56,9 +77,27 @@ const queryAllow: Record<string, string[]> = {
   ],
   AlertActivities_list: ["pageSize", "pageToken"],
   AlertSources_list: ["pageSize", "pageToken"],
+  NotificationChannels_list: ["pageSize", "pageToken"],
+  NotificationChannels_listNotifications: ["pageSize", "pageToken"],
+  Notifications_list: ["pageSize", "pageToken"],
 };
 
-const eventModels = ["PagerAlertTriggeredData", "PagerAlertAcknowledgedData", "PagerAlertResolvedData"];
+const eventModels = [
+  "PagerAlertTriggeredData",
+  "PagerAlertAcknowledgedData",
+  "PagerAlertResolvedData",
+  "PagerNotificationFailedData",
+  "PagerNotificationChannelDisabledData",
+];
+
+/** The subject prefix of each event data model. */
+const subjectPrefix: Record<string, string> = {
+  PagerAlertTriggeredData: "alerts",
+  PagerAlertAcknowledgedData: "alerts",
+  PagerAlertResolvedData: "alerts",
+  PagerNotificationFailedData: "notifications",
+  PagerNotificationChannelDisabledData: "notification-channels",
+};
 
 interface Operation {
   id: string;
@@ -116,7 +155,7 @@ describe("pager service contract", () => {
   // U2
   it("U2: operation IDs, methods, and paths", () => {
     expect(ops.map((o) => o.id).sort()).toEqual([...expected.map((e) => e[0]), intakeOp].sort());
-    expect(ops.length).toBe(13);
+    expect(ops.length).toBe(22);
     for (const [id, method, path, , success] of expected) {
       expect(byId[id].method, id).toBe(method);
       expect(byId[id].path, id).toBe(path);
@@ -181,6 +220,8 @@ describe("pager service contract", () => {
       "pager:alert:create",
       "pager:alert:manage",
       "pager:alert:read",
+      "pager:channel:read",
+      "pager:channel:write",
       "pager:source:read",
       "pager:source:write",
     ]);
@@ -190,7 +231,9 @@ describe("pager service contract", () => {
     expect(Object.keys(roles).sort()).toEqual(["admin", "reporter", "responder", "viewer"]);
     expect(roles.reporter).toEqual(["pager:alert:create"]);
     expect(roles.responder).toEqual(["pager:alert:manage", "pager:alert:read"]);
-    expect(roles.viewer).toEqual(["pager:alert:read", "pager:source:read"]);
+    expect(roles.viewer).toEqual(["pager:alert:read", "pager:channel:read", "pager:source:read"]);
+    expect(roles.responder).not.toContain("pager:channel:read");
+    expect(roles.reporter).not.toContain("pager:channel:read");
     expect(roles.admin).toEqual(keys);
   });
 
@@ -257,6 +300,8 @@ describe("pager service contract", () => {
       "pager.alert.triggered",
       "pager.alert.acknowledged",
       "pager.alert.resolved",
+      "pager.notification.failed",
+      "pager.notification_channel.disabled",
     ]);
     expect(registration.source).toBe("/pager");
     expect(registration.app).toBe("pager");
@@ -270,7 +315,7 @@ describe("pager service contract", () => {
       }
     }
     const list = registration.eventTypes.map((t: Doc) => t.type);
-    expect(list).toHaveLength(3);
+    expect(list).toHaveLength(5);
   });
 
   // U9
@@ -342,8 +387,9 @@ describe("pager service contract", () => {
         { $ref: `#/components/schemas/${item.data}` },
       ]);
       const re = new RegExp(doc.components.schemas[event].properties.subject.pattern);
-      expect(re.test("alerts/0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"), event).toBe(true);
-      expect(re.test("alerts/ABC"), event).toBe(false);
+      const prefix = subjectPrefix[item.data];
+      expect(re.test(`${prefix}/0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88`), event).toBe(true);
+      expect(re.test(`${prefix}/ABC`), event).toBe(false);
       expect(examples[item.data].valid.length, item.data).toBeGreaterThan(0);
       const checkData = check(item.data);
       for (const value of examples[item.data].valid) expect(checkData(value), item.data).toBe(true);
@@ -392,5 +438,117 @@ describe("pager service contract", () => {
     const withToken = check("AlertSourceWithToken");
     expect(withToken({ source, token })).toBe(true);
     expect(withToken({ source, token: "pgi_short" })).toBe(false);
+  });
+
+  // Issue 38: U4, U5, U6, U10, U11
+  describe("notification channels", () => {
+    const at = "2026-12-01T10:00:00Z";
+    const channels = () => json("test", "examples", "pager-channels.json");
+
+    it("U5: no response has a webhook URL, and the secret is in one model only", async () => {
+      const schemas: Record<string, Doc> = doc.components.schemas;
+      const requests = new Set([
+        "EmailChannelCreate",
+        "WebhookChannelCreate",
+        "NotificationChannelUpdate",
+      ]);
+      for (const [name, schema] of Object.entries(schemas)) {
+        const props = Object.keys(schema.properties ?? {});
+        // AlertLink has a link `url` that is not a webhook URL.
+        if (!requests.has(name) && name !== "AlertLink") expect(props, name).not.toContain("url");
+        if (name !== "NotificationChannelWithSecret") {
+          expect(props, name).not.toContain("signingSecret");
+        }
+      }
+      expect(Object.keys(schemas.NotificationChannel.properties)).toContain("urlHost");
+      const examples = await channels();
+      expect(JSON.stringify(examples.responses)).not.toMatch(/https?:\/\//);
+    });
+
+    it("U6: channel create examples", async () => {
+      const examples = await channels();
+      const create = check("NotificationChannelCreate");
+      expect(create(examples.create.email)).toBe(true);
+      expect(create(examples.create.webhook)).toBe(true);
+      expect(create(examples.create.webhookHttp)).toBe(true);
+      expect(examples.create.webhookHttp.url).toMatch(/^http:\/\//);
+      const email = examples.create.email;
+      const webhook = examples.create.webhook;
+      const pad = (n: number) => "https://h.example/" + "a".repeat(n - 18);
+      expect(create({ ...email, url: webhook.url }), "addresses and url").toBe(false);
+      expect(create({ ...webhook, url: pad(2049) }), "2049 characters").toBe(false);
+      expect(create({ ...webhook, url: pad(2048) }), "2048 characters").toBe(true);
+      const many = (n: number) => Array.from({ length: n }, (_, i) => `a${i}@example.com`);
+      expect(create({ ...email, addresses: many(21) }), "21 addresses").toBe(false);
+      expect(create({ ...email, addresses: many(20) }), "20 addresses").toBe(true);
+      expect(create({ ...email, addresses: [] }), "no address").toBe(false);
+      expect(create({ ...email, name: "Ops" }), "name").toBe(false);
+      expect(create({ ...webhook, format: "pagerduty" }), "format").toBe(false);
+      expect(create({ ...email, notifyOn: ["triggered", "triggered"] }), "duplicate").toBe(false);
+    });
+
+    it("U10: notification activities", async () => {
+      const examples = await channels();
+      const activity = check("AlertActivity");
+      expect(activity(examples.activity.failed)).toBe(true);
+      expect(examples.activity.failed.actor).toBeUndefined();
+      expect(examples.activity.failed.occurrenceCount).toBeGreaterThan(0);
+      expect(activity(examples.activity.sent)).toBe(true);
+      const text = doc.components.schemas.AlertActivity.description as string;
+      expect(text).toContain("no `actor`");
+      expect(text).toContain("occurrenceCount");
+      expect(doc.components.schemas.AlertActivityKind.enum).toEqual([
+        "triggered",
+        "acknowledged",
+        "resolved",
+        "notification_sent",
+        "notification_failed",
+      ]);
+    });
+
+    it("U11: the generic body, the update model, and the response models", async () => {
+      const examples = await channels();
+      const body = check("PagerWebhookAlertBody");
+      expect(body(examples.body.triggered)).toBe(true);
+      expect(body(examples.body.test)).toBe(true);
+      expect(examples.body.test.alert).toBeUndefined();
+      expect(body({ type: "other", sentAt: at })).toBe(false);
+      const update = check("NotificationChannelUpdate");
+      expect(update({ enabled: true })).toBe(true);
+      expect(update({ addresses: ["a@example.com"] })).toBe(true);
+      expect(update({ url: "https://h.example/x" })).toBe(true);
+      expect(update({ kind: "email" }), "kind").toBe(false);
+      expect(update({ format: "slack" }), "format").toBe(false);
+      const notification = check("Notification");
+      expect(notification(examples.responses.notification)).toBe(true);
+      expect(notification(examples.responses.testNotification)).toBe(true);
+      expect(examples.responses.testNotification.alertId).toBeUndefined();
+      expect(notification({ ...examples.responses.notification, status: "queued" })).toBe(false);
+      const withSecret = check("NotificationChannelWithSecret");
+      expect(withSecret(examples.responses.withSecret)).toBe(true);
+      const channel = examples.responses.withSecret.channel;
+      expect(withSecret({ channel, signingSecret: "whsec_x" })).toBe(false);
+      expect(check("NotificationChannel")(channel)).toBe(true);
+    });
+
+    it("U4: operation texts name the error codes and the audit actions", () => {
+      const text = (name: string) => byId[name].op.description as string;
+      expect(text("NotificationChannels_create")).toContain("invalid_webhook_url");
+      expect(text("NotificationChannels_create")).toContain("webhook_url_refused");
+      expect(text("NotificationChannels_create")).toContain("notification_channel_name_taken");
+      expect(text("NotificationChannels_update")).toContain("empty_update");
+      expect(text("NotificationChannels_update")).toContain("`gone`");
+      expect(text("NotificationChannels_test")).toContain("notification_channel_disabled");
+      expect(text("NotificationChannels_rotateSecret")).toContain("no_signing_secret");
+      const all = Object.values(byId)
+        .map((o) => o.op.description as string)
+        .join("\n");
+      for (const action of ["create", "update", "delete", "test", "rotate_secret"]) {
+        expect(all, action).toContain(`pager:notification_channel:${action}`);
+      }
+      const events = doc.components.schemas;
+      expect(events.PagerNotificationFailedData.additionalProperties).toBe(false);
+      expect(events.PagerNotificationChannelDisabledData.additionalProperties).toBe(false);
+    });
   });
 });

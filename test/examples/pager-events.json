@@ -28,27 +28,111 @@
     ]
   },
   "PagerAlertAcknowledgedData": {
-    "valid": [{ "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88" }],
+    "valid": [
+      {
+        "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+      }
+    ],
     "invalid": [
       {
         "rule": "uppercase alert ID",
-        "value": { "alertId": "0192F4C0-7B1A-7C3E-9A55-3F2D1C0B9A88" }
+        "value": {
+          "alertId": "0192F4C0-7B1A-7C3E-9A55-3F2D1C0B9A88"
+        }
       }
     ]
   },
   "PagerAlertResolvedData": {
     "valid": [
-      { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "origin" },
-      { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "principal" }
+      {
+        "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "resolvedBy": "origin"
+      },
+      {
+        "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "resolvedBy": "principal"
+      }
     ],
     "invalid": [
       {
         "rule": "unknown resolver",
-        "value": { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88", "resolvedBy": "system" }
+        "value": {
+          "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "resolvedBy": "system"
+        }
       },
       {
         "rule": "no resolver",
-        "value": { "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88" }
+        "value": {
+          "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88"
+        }
+      }
+    ]
+  },
+  "PagerNotificationFailedData": {
+    "valid": [
+      {
+        "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "alertId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "failureCode": "attempts_exhausted"
+      },
+      {
+        "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "failureCode": "permanent_rejection"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "url property",
+        "value": {
+          "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "failureCode": "channel_gone",
+          "url": "https://h.example/x"
+        }
+      },
+      {
+        "rule": "unknown failure code",
+        "value": {
+          "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "failureCode": "timeout"
+        }
+      },
+      {
+        "rule": "uppercase channel ID",
+        "value": {
+          "notificationId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "channelId": "0192F4C0-7B1A-7C3E-9A55-3F2D1C0B9A88",
+          "failureCode": "channel_gone"
+        }
+      }
+    ]
+  },
+  "PagerNotificationChannelDisabledData": {
+    "valid": [
+      {
+        "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "reason": "gone"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "reason admin",
+        "value": {
+          "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "reason": "admin"
+        }
+      },
+      {
+        "rule": "address property",
+        "value": {
+          "channelId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "reason": "gone",
+          "address": "a@example.com"
+        }
       }
     ]
   }
