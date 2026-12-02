@@ -425,6 +425,47 @@ describe("helpdesk service contract", () => {
     expect(byId["TicketMessages_reply"].op.responses["409"].headers["Retry-After"]).toBeDefined();
   });
 
+  // R3 of review 038: U10 failures for the event data MessageReceivedData
+  it("R3: MessageReceivedData rejects an extra field and the channel api", () => {
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "helpdesk.message.received");
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(entry.dataSchema);
+    const base = {
+      ticketId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      number: 42,
+      messageId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+      channel: "email",
+      ticketCreated: true,
+    };
+    expect(validate(base)).toBe(true);
+    expect(validate({ ...base, subject: "Hello" })).toBe(false);
+    expect(validate({ ...base, channel: "api" })).toBe(false);
+  });
+
+  // R4, R6, R7, and R8 of review 038
+  it("R4 and R6: the text and the senderVerified rules are in the doc text", () => {
+    const props = doc.components.schemas["TicketMessage"].properties;
+    expect(props.text.description).toContain("`(no text)`");
+    expect(props.senderVerified.description).toContain("always sends `senderVerified`");
+    expect(props.senderVerified.description).toContain("unless the value is `true`");
+  });
+
+  it("R7: the list of messages has a maximum pageSize of 50", () => {
+    const params: Doc[] = byId["TicketMessages_list"].op.parameters.map((p: Doc) =>
+      p.$ref ? doc.components.parameters[p.$ref.split("/").pop()!] : p,
+    );
+    const size = params.find((p) => p.name === "pageSize")!;
+    expect(size.schema.maximum).toBe(50);
+    expect(size.schema.minimum).toBe(1);
+    expect(size.schema.default).toBe(20);
+    expect(byId["TicketMessages_list"].op.description).toContain("maximum of 50");
+  });
+
+  it("R8: a key on another ticket gives idempotency_key_reused", () => {
+    const text = byId["TicketMessages_reply"].op.description;
+    expect(text).toContain("same request (path parameters and body)");
+    expect(text).toContain("different `ticketId`");
+  });
+
   // U14 of issue 41
   it("U14: TicketMessageAttachment file name and content type", () => {
     const validate = check("TicketMessageAttachment");

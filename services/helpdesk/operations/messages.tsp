@@ -1,6 +1,5 @@
 using Http;
 using OpenAPI;
-using Constellation.Common;
 
 namespace Constellation.Helpdesk;
 
@@ -9,6 +8,7 @@ namespace Constellation.Helpdesk;
 interface TicketMessages {
   /**
    * List the messages of a ticket. The order is `createdAt` ascending, then `id` ascending.
+   * `pageSize` has a maximum of 50 and a default of 20, because each `text` can have 262144 characters.
    * The page token is opaque. A token of another operation gives 400 `invalid_page_token`.
    * A parameter value that is not valid gives 400 `invalid_parameter`.
    * Error code of `NotFound`: `ticket_not_found`.
@@ -24,7 +24,7 @@ interface TicketMessages {
     /** ID of the ticket. */
     @path ticketId: ResourceId,
 
-    ...CursorPageParams,
+    ...TicketMessagePageParams,
   ):
     | TicketMessagePageResponse
     | HelpdeskNotFound
@@ -36,8 +36,8 @@ interface TicketMessages {
    * Send a reply to the customer of a ticket. The service sends the email in the background, with retries, and does not wait for the email service.
    * The response is 202 with the new message. The `deliveryStatus` is `pending`.
    * The header `Idempotency-Key` is optional. The service keeps a key for each caller principal (the `sub` of the token) for 24 hours.
-   * The same key with the same body returns the first 202 response.
-   * The same key with a different body gives 422 `idempotency_key_reused`.
+   * The same key with the same request (path parameters and body) returns the first 202 response.
+   * The same key with a different request, for example a different `ticketId` or a different body, gives 422 `idempotency_key_reused`.
    * A retry with the same key while the first request is in progress gives 409 `idempotency_request_in_progress`. This 409 response has `Retry-After`. The 409 response `ticket_closed` has none.
    * A ticket with the status `closed` gives 409 `ticket_closed`.
    * Error code of `NotFound`: `ticket_not_found`. Error code of `UnprocessableContent`: `validation_failed` or `idempotency_key_reused`.

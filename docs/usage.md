@@ -87,7 +87,10 @@ A consumer that reads inbound email uses the operations `InboundMessages_list`, 
 - The response of a reply is 202. The `deliveryStatus` is `pending`. Use `TicketMessages_list` to see the later status.
 - A reply accepts the optional header `Idempotency-Key`. The scope of a key is the caller principal. The service keeps a key for 24 hours. Send the same key when you try a reply again after a time-out. Without a key, a second request makes a second reply and the customer gets two emails.
 - A client must accept an unknown value of `kind`, `channel`, `deliveryStatus`, and `failureCode`.
-- Show a warning for a message with `senderVerified` `false`.
+- For the kind `customer_email`, the service always sends `senderVerified`. Show a warning unless the value is `true`.
+- `TicketMessages_list` has a maximum `pageSize` of 50 and a default of 20, because each `text` can have 262144 characters. A client must set a limit on the size of a response, and must not load a whole page of large messages into memory at once.
+- An inbound email with no text body, for example with only attachments, has the `text` value `(no text)`.
+- A reply key is part of the request. The same key on another ticket gives 422 `idempotency_key_reused`.
 - The events are `helpdesk.message.received` and `helpdesk.reply.created`. The `subject` of each is `tickets/<ticketId>`. The data has IDs only. It has no text and no address.
 - The audit actions of the helpdesk are the permission keys: `helpdesk:ticket:create`, `helpdesk:ticket:update`, and `helpdesk:ticket:reply`. An inbound message writes `helpdesk:ticket:create` or `helpdesk:ticket:update` with `details.channel` `email`.
 

@@ -1618,6 +1618,7 @@ paths:
       operationId: TicketMessages_list
       description: |-
         List the messages of a ticket. The order is `createdAt` ascending, then `id` ascending.
+        `pageSize` has a maximum of 50 and a default of 20, because each `text` can have 262144 characters.
         The page token is opaque. A token of another operation gives 400 `invalid_page_token`.
         A parameter value that is not valid gives 400 `invalid_parameter`.
         Error code of `NotFound`: `ticket_not_found`.
@@ -1631,8 +1632,8 @@ paths:
           description: ID of the ticket.
           schema:
             $ref: '#/components/schemas/ResourceId'
-        - $ref: '#/components/parameters/CursorPageParams.pageToken'
-        - $ref: '#/components/parameters/CursorPageParams.pageSize'
+        - $ref: '#/components/parameters/TicketMessagePageParams.pageToken'
+        - $ref: '#/components/parameters/TicketMessagePageParams.pageSize'
       responses:
         '200':
           description: A page response with the no-store headers.
@@ -1825,8 +1826,8 @@ paths:
         Send a reply to the customer of a ticket. The service sends the email in the background, with retries, and does not wait for the email service.
         The response is 202 with the new message. The `deliveryStatus` is `pending`.
         The header `Idempotency-Key` is optional. The service keeps a key for each caller principal (the `sub` of the token) for 24 hours.
-        The same key with the same body returns the first 202 response.
-        The same key with a different body gives 422 `idempotency_key_reused`.
+        The same key with the same request (path parameters and body) returns the first 202 response.
+        The same key with a different request, for example a different `ticketId` or a different body, gives 422 `idempotency_key_reused`.
         A retry with the same key while the first request is in progress gives 409 `idempotency_request_in_progress`. This 409 response has `Retry-After`. The 409 response `ticket_closed` has none.
         A ticket with the status `closed` gives 409 `ticket_closed`.
         Error code of `NotFound`: `ticket_not_found`. Error code of `UnprocessableContent`: `validation_failed` or `idempotency_key_reused`.
@@ -2142,6 +2143,27 @@ components:
       description: Return only the tickets with this status.
       schema:
         $ref: '#/components/schemas/TicketStatus'
+      explode: false
+    TicketMessagePageParams.pageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Maximum number of items in the page.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 20
+      explode: false
+    TicketMessagePageParams.pageToken:
+      name: pageToken
+      in: query
+      required: false
+      description: Opaque token from `nextPageToken` of the previous page.
+      schema:
+        type: string
+        maxLength: 1024
       explode: false
   schemas:
     Customer:
@@ -3372,7 +3394,7 @@ components:
           type: boolean
           description: |-
             True if the email checks of the helpdesk verified the sender. Only for the kind `customer_email`.
-            A client must show a warning for `false`.
+            For the kind `customer_email`, the service always sends `senderVerified`. A client must show a warning unless the value is `true`.
         authorId:
           type: string
           minLength: 1
@@ -3382,7 +3404,9 @@ components:
           type: string
           minLength: 1
           maxLength: 262144
-          description: Text of the message. It is content from an unknown sender for the kind `customer_email`.
+          description: |-
+            Text of the message. It is content from an unknown sender for the kind `customer_email`.
+            If an inbound email has no text body, for example an email with only attachments, the service sets `text` to `(no text)`.
         textTruncated:
           type: boolean
           description: True if the service cut the text.

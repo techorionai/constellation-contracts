@@ -416,8 +416,8 @@ An operation that sends a message can accept the optional request header `Idempo
 
 - The key has 1 to 255 printable ASCII characters.
 - The scope of a key is the caller principal (the `sub` of the token). For an app token, this is the caller app. The service keeps a key for 24 hours.
-- The same key with the same body returns the first result with the first status code.
-- The same key with a different body gives 422 `idempotency_key_reused`.
+- The same key with the same request (path parameters and body) returns the first result with the first status code.
+- The same key with a different request (a different path parameter or a different body) gives 422 `idempotency_key_reused`.
 - A retry with the same key while the first request is in progress gives 409 `idempotency_request_in_progress` with `Retry-After`.
 - The header model is in the `models/shared.tsp` file of the service. It is not in `lib/`.
 

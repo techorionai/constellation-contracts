@@ -1,3 +1,6 @@
+import "@typespec/http";
+
+using Http;
 using Constellation.Common;
 
 namespace Constellation.Helpdesk;
@@ -69,6 +72,25 @@ model TicketMessageAttachment {
 }
 
 /**
+ * Query parameters of the list of ticket messages. The page size is small, because each `text` can have 262144 characters.
+ */
+@friendlyName("TicketMessagePageParams")
+model TicketMessagePageParams {
+  /** Opaque token from `nextPageToken` of the previous page. */
+  @query
+  @continuationToken
+  @maxLength(1024)
+  pageToken?: string;
+
+  /** Maximum number of items in the page. */
+  @query
+  @pageSize
+  @minValue(1)
+  @maxValue(50)
+  pageSize?: int32 = 20;
+}
+
+/**
  * A message of a ticket: an email from the customer or a reply of an agent.
  * The model has no email address and no header value.
  */
@@ -88,7 +110,7 @@ model TicketMessage {
 
   /**
    * True if the email checks of the helpdesk verified the sender. Only for the kind `customer_email`.
-   * A client must show a warning for `false`.
+   * For the kind `customer_email`, the service always sends `senderVerified`. A client must show a warning unless the value is `true`.
    */
   senderVerified?: boolean;
 
@@ -97,7 +119,10 @@ model TicketMessage {
   @maxLength(255)
   authorId?: string;
 
-  /** Text of the message. It is content from an unknown sender for the kind `customer_email`. */
+  /**
+   * Text of the message. It is content from an unknown sender for the kind `customer_email`.
+   * If an inbound email has no text body, for example an email with only attachments, the service sets `text` to `(no text)`.
+   */
   @minLength(1)
   @maxLength(262144)
   text: string;
