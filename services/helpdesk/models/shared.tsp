@@ -21,3 +21,17 @@ alias HelpdeskNoStoreHeaders = {
   /** Cache rule for old HTTP/1.0 caches. */
   @header("Pragma") pragma: "no-cache";
 };
+
+/**
+ * Header of a request that a caller can send again with no second effect.
+ * The key has 1 to 255 printable ASCII characters. The service keeps a key for each caller principal for 24 hours.
+ */
+@friendlyName("IdempotencyKeyHeader")
+model IdempotencyKeyHeader {
+  /** Key of the request. The same key with the same body returns the first result. */
+  @header("Idempotency-Key")
+  @minLength(1)
+  @maxLength(255)
+  @pattern("^[ -~]+$")
+  idempotencyKey?: string;
+}

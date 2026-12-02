@@ -23,5 +23,15 @@
     "type": "helpdesk.customer.updated",
     "description": "The name, the email address, or the phone number of a customer changed.",
     "data": "CustomerUpdatedData"
+  },
+  {
+    "type": "helpdesk.message.received",
+    "description": "A message of a customer came in on a ticket.",
+    "data": "MessageReceivedData"
+  },
+  {
+    "type": "helpdesk.reply.created",
+    "description": "An agent made a reply on a ticket.",
+    "data": "ReplyCreatedData"
   }
 ]

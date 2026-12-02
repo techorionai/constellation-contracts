@@ -77,6 +77,30 @@ model TicketPageResponse {
   @body body: TicketPage;
 }
 
+/** A page response with the no-store headers. */
+@friendlyName("TicketMessagePageResponse")
+model TicketMessagePageResponse {
+  /** Status of the response. */
+  @statusCode statusCode: 200;
+
+  ...HelpdeskNoStoreHeaders;
+
+  /** The page. */
+  @body body: TicketMessagePage;
+}
+
+/** An accepted reply with the no-store headers. The delivery status is `pending`. */
+@friendlyName("TicketMessageAcceptedResponse")
+model TicketMessageAcceptedResponse {
+  /** Status of the response. */
+  @statusCode statusCode: 202;
+
+  ...HelpdeskNoStoreHeaders;
+
+  /** The new message. */
+  @body body: TicketMessage;
+}
+
 // Error responses with the no-store headers. An error response can have personal data or text from customers.
 
 /** The request is not valid. The response has the no-store headers. */
@@ -124,6 +148,27 @@ model HelpdeskConflict {
 @friendlyName("HelpdeskUnprocessableContent")
 model HelpdeskUnprocessableContent {
   ...UnprocessableContent;
+  ...HelpdeskNoStoreHeaders;
+}
+
+/** A request with the same idempotency key is in progress. The response has the no-store headers. It has the Retry-After header. */
+@error
+@friendlyName("HelpdeskRequestInProgress")
+model HelpdeskRequestInProgress {
+  ...Conflict;
+  ...HelpdeskNoStoreHeaders;
+
+  /** Seconds to wait before the next request. */
+  @minValue(0)
+  @header("Retry-After")
+  retryAfter?: int32;
+}
+
+/** The client sent too many requests. The response has the no-store headers. */
+@error
+@friendlyName("HelpdeskTooManyRequests")
+model HelpdeskTooManyRequests {
+  ...TooManyRequests;
   ...HelpdeskNoStoreHeaders;
 }
 

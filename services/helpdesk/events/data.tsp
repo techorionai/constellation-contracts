@@ -110,3 +110,47 @@ model CustomerUpdatedData {
   @JsonSchema.uniqueItems
   changedFields: CustomerChangedField[];
 }
+
+/** Channel of the event `helpdesk.message.received`. */
+@friendlyName("MessageReceivedChannel")
+union MessageReceivedChannel {
+  "email",
+}
+
+/** Data of the event `helpdesk.message.received`. It has no text, no address, and no subject. */
+@jsonSchema
+@friendlyName("MessageReceivedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model MessageReceivedData {
+  /** ID of the ticket. */
+  ticketId: EventResourceId;
+
+  /** Number of the ticket. */
+  @minValue(1)
+  number: int64;
+
+  /** ID of the message. */
+  messageId: EventResourceId;
+
+  /** Channel of the message. */
+  channel: MessageReceivedChannel;
+
+  /** True if this message created the ticket. */
+  ticketCreated: boolean;
+}
+
+/** Data of the event `helpdesk.reply.created`. It has no text and no address. */
+@jsonSchema
+@friendlyName("ReplyCreatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model ReplyCreatedData {
+  /** ID of the ticket. */
+  ticketId: EventResourceId;
+
+  /** Number of the ticket. */
+  @minValue(1)
+  number: int64;
+
+  /** ID of the reply message. */
+  messageId: EventResourceId;
+}

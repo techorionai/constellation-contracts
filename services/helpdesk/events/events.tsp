@@ -46,3 +46,21 @@ model CustomerUpdatedEvent is CloudEvent<CustomerUpdatedData>;
   CustomerUpdatedEvent.subject,
   "^customers/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 );
+
+/** The event `helpdesk.message.received`. The `subject` is `tickets/<id>`. */
+@friendlyName("MessageReceivedEvent")
+model MessageReceivedEvent is CloudEvent<MessageReceivedData>;
+
+@@pattern(
+  MessageReceivedEvent.subject,
+  "^tickets/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+);
+
+/** The event `helpdesk.reply.created`. The `subject` is `tickets/<id>`. */
+@friendlyName("ReplyCreatedEvent")
+model ReplyCreatedEvent is CloudEvent<ReplyCreatedData>;
+
+@@pattern(
+  ReplyCreatedEvent.subject,
+  "^tickets/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+);
