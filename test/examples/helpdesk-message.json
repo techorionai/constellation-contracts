@@ -1,0 +1,81 @@
+{
+  "valid": [
+    {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+      "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      "kind": "customer_email",
+      "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
+      "senderVerified": true,
+      "text": "The printer still does not print.",
+      "textTruncated": false,
+      "attachments": [
+        { "filename": "report.pdf", "contentType": "application/pdf", "sizeBytes": 1024 },
+        { "contentType": "image/png", "sizeBytes": 0 }
+      ],
+      "createdAt": "2026-11-27T10:15:00Z"
+    },
+    {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+      "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      "kind": "agent_reply",
+      "authorId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a94",
+      "text": "We sent a new toner.",
+      "textTruncated": false,
+      "attachments": [],
+      "deliveryStatus": "failed",
+      "failureCode": "sender_not_allowed",
+      "createdAt": "2026-11-27T10:20:00Z"
+    },
+    {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a95",
+      "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      "kind": "agent_reply",
+      "authorId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a94",
+      "text": "We are on it.",
+      "textTruncated": false,
+      "attachments": [],
+      "deliveryStatus": "pending",
+      "createdAt": "2026-11-27T10:25:00Z"
+    }
+  ],
+  "invalid": [
+    {
+      "field": "failureCode",
+      "value": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "kind": "agent_reply",
+        "text": "We sent a new toner.",
+        "textTruncated": false,
+        "attachments": [],
+        "deliveryStatus": "failed",
+        "failureCode": "Bad Code",
+        "createdAt": "2026-11-27T10:20:00Z"
+      }
+    },
+    {
+      "field": "text",
+      "value": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "kind": "agent_reply",
+        "text": "TEXT262145",
+        "textTruncated": false,
+        "attachments": [],
+        "createdAt": "2026-11-27T10:20:00Z"
+      }
+    },
+    {
+      "field": "attachments",
+      "value": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "kind": "agent_reply",
+        "text": "We sent a new toner.",
+        "textTruncated": false,
+        "attachments": "ATTACHMENTS201",
+        "createdAt": "2026-11-27T10:20:00Z"
+      }
+    }
+  ]
+}

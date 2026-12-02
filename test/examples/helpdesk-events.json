@@ -151,5 +151,76 @@
         }
       }
     ]
+  },
+  "MessageReceivedData": {
+    "valid": [
+      {
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 42,
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+        "channel": "email",
+        "ticketCreated": true
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "channel api",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+          "channel": "api",
+          "ticketCreated": false
+        }
+      },
+      {
+        "rule": "unknown property",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+          "channel": "email",
+          "ticketCreated": false,
+          "subject": "Invoice"
+        }
+      },
+      {
+        "rule": "missing ticketCreated",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+          "channel": "email"
+        }
+      }
+    ]
+  },
+  "ReplyCreatedData": {
+    "valid": [
+      {
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 42,
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown property",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+          "subject": "Invoice"
+        }
+      },
+      {
+        "rule": "zero number",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 0,
+          "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93"
+        }
+      }
+    ]
   }
 }
