@@ -73,6 +73,24 @@ A consumer that reads inbound email uses the operations `InboundMessages_list`, 
 - Do not trust `from` if `verdicts.dmarc` is not `pass`. Use `autoSubmitted` to filter auto replies.
 - Set the response size limit of your client. An `InboundMessage` can be larger than 4 MiB.
 
+### Message-ID of a sent message
+
+- `Message.messageIdHeader` is the value of the `Message-ID` header that the provider sent. It is present after the provider accepted the message for one or more recipients, at the same time as `sentAt`. Before that, it is absent.
+- A provider can replace the header that the service made. Use this value and do not make your own.
+- Keep the value. An inbound reply has `In-Reply-To` and `references`. Match them with the kept value to find the message that the reply answers.
+- The service deletes a message 24 hours after `sendAt`. Read and keep the value before this time.
+
+## Helpdesk
+
+- `TicketMessages_list` lists the messages of a ticket in the order `createdAt` ascending. It needs `helpdesk:ticket:read`.
+- `TicketMessages_reply` sends a reply to the customer of a ticket. It needs `helpdesk:ticket:reply`. The role `support_agent` has it. The role `viewer` does not.
+- The response of a reply is 202. The `deliveryStatus` is `pending`. Use `TicketMessages_list` to see the later status.
+- A reply accepts the optional header `Idempotency-Key`. The scope of a key is the caller principal. The service keeps a key for 24 hours. Send the same key when you try a reply again after a time-out. Without a key, a second request makes a second reply and the customer gets two emails.
+- A client must accept an unknown value of `kind`, `channel`, `deliveryStatus`, and `failureCode`.
+- Show a warning for a message with `senderVerified` `false`.
+- The events are `helpdesk.message.received` and `helpdesk.reply.created`. The `subject` of each is `tickets/<ticketId>`. The data has IDs only. It has no text and no address.
+- The audit actions of the helpdesk are the permission keys: `helpdesk:ticket:create`, `helpdesk:ticket:update`, and `helpdesk:ticket:reply`. An inbound message writes `helpdesk:ticket:create` or `helpdesk:ticket:update` with `details.channel` `email`.
+
 A consumer must not change the copy by hand. A change goes into this repository first.
 
 Each service repository generates its own Go type for each shared model, for example `identity.Problem` and `audit.Problem`. oapi-codegen cannot share these types, because TypeSpec does not make external `$ref` values. `constellation-platform-go` can generate common Go types from `Constellation.Common.openapi.yaml` for code that is not specific to one service, for example the event relay.

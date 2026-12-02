@@ -412,10 +412,10 @@ interface Intake {
 
 ## Idempotency-Key
 
-An operation that sends a message can accept the optional request header `Idempotency-Key`. The email operation `Messages_send` is the first one. Another service can use the same rules.
+An operation that sends a message can accept the optional request header `Idempotency-Key`. The email operation `Messages_send` is the first one. The helpdesk operation `TicketMessages_reply` is another. Another service can use the same rules.
 
 - The key has 1 to 255 printable ASCII characters.
-- The scope of a key is the caller app. The service keeps a key for 24 hours.
+- The scope of a key is the caller principal (the `sub` of the token). For an app token, this is the caller app. The service keeps a key for 24 hours.
 - The same key with the same body returns the first result with the first status code.
 - The same key with a different body gives 422 `idempotency_key_reused`.
 - A retry with the same key while the first request is in progress gives 409 `idempotency_request_in_progress` with `Retry-After`.
@@ -644,6 +644,8 @@ Group 1 stays refused also when private targets are allowed.
 - The release tag has the form `vMAJOR.MINOR.PATCH`. All files have the same version.
 - MAJOR: a breaking change. Examples: remove or rename a field, an operation, or a union or enum value. Change the type of a field. Add a required request field. Make an optional request field required. Make a pattern or a limit stricter.
 - MINOR: a compatible addition. Examples: a new service, a new operation, a new optional request field, a new response field.
+- A new value of a response union is MINOR only if the doc text of the union tells a client to accept an unknown value. Otherwise it is MAJOR.
+- A new value in event data is not MINOR. An event schema does not accept an extra value, so the new value needs a new registration file of the event type.
 - PATCH: a change to doc comments only. The generated files change only in their descriptions.
 - A change in `lib/` follows the same rules. It changes the files of all services.
 - A service must work with the previous version. Thus an author does a breaking change in two steps. First, the author adds the new form as a compatible change (MINOR). In a later MAJOR release, the author removes the old form.
