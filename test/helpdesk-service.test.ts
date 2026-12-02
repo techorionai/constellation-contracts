@@ -28,6 +28,13 @@ const fill = (value: unknown): unknown =>
   JSON.parse(
     JSON.stringify(value)
       .replace("SUBJECT201", "s".repeat(201))
+      .replace('"TEXT262145"', JSON.stringify("t".repeat(262145)))
+      .replace(
+        '"ATTACHMENTS201"',
+        JSON.stringify(
+          Array.from({ length: 201 }, () => ({ contentType: "text/plain", sizeBytes: 1 })),
+        ),
+      )
       .replace("EMAIL255", `${"e".repeat(243)}@example.com`),
   );
 
@@ -42,6 +49,8 @@ const expected: [string, string, string, string, string][] = [
   ["Tickets_get", "get", "/v1/tickets/{ticketId}", "helpdesk:ticket:read", "200"],
   ["Tickets_create", "post", "/v1/tickets", "helpdesk:ticket:write", "201"],
   ["Tickets_update", "patch", "/v1/tickets/{ticketId}", "helpdesk:ticket:write", "200"],
+  ["TicketMessages_list", "get", "/v1/tickets/{ticketId}/messages", "helpdesk:ticket:read", "200"],
+  ["TicketMessages_reply", "post", "/v1/tickets/{ticketId}/replies", "helpdesk:ticket:reply", "202"],
 ];
 
 const eventModels = [
@@ -50,6 +59,8 @@ const eventModels = [
   "TicketStatusChangedData",
   "CustomerCreatedData",
   "CustomerUpdatedData",
+  "MessageReceivedData",
+  "ReplyCreatedData",
 ];
 
 interface Operation {
@@ -156,6 +167,8 @@ describe("helpdesk service contract", () => {
       Tickets_get: ["ticket_not_found"],
       Tickets_create: ["customer_unknown", "validation_failed"],
       Tickets_update: ["empty_update", "ticket_not_found"],
+      TicketMessages_list: ["invalid_page_token", "invalid_parameter", "ticket_not_found"],
+      TicketMessages_reply: ["ticket_not_found", "ticket_closed", "validation_failed"],
     };
     for (const [id, words] of Object.entries(codes)) {
       for (const word of words) {
@@ -220,6 +233,7 @@ describe("helpdesk service contract", () => {
       "helpdesk:customer:read",
       "helpdesk:customer:write",
       "helpdesk:ticket:read",
+      "helpdesk:ticket:reply",
       "helpdesk:ticket:write",
     ]);
     const roles = Object.fromEntries(
@@ -230,6 +244,7 @@ describe("helpdesk service contract", () => {
       for (const key of list) expect(keys).toContain(key);
     }
     expect([...roles.support_agent].sort()).toEqual([...keys].sort());
+    expect(roles.viewer).not.toContain("helpdesk:ticket:reply");
     expect([...roles.viewer].sort()).toEqual([
       "helpdesk:customer:read",
       "helpdesk:ticket:read",
@@ -240,6 +255,7 @@ describe("helpdesk service contract", () => {
   for (const [schema, file] of [
     ["Ticket", "helpdesk-ticket.json"],
     ["Customer", "helpdesk-customer.json"],
+    ["TicketMessage", "helpdesk-message.json"],
   ] as const) {
     it(`U147: examples for ${schema}`, async () => {
       const validate = check(schema);
@@ -290,6 +306,8 @@ describe("helpdesk service contract", () => {
       "helpdesk.ticket.status_changed",
       "helpdesk.customer.created",
       "helpdesk.customer.updated",
+      "helpdesk.message.received",
+      "helpdesk.reply.created",
     ]);
     expect(registration.source).toBe("/helpdesk");
     expect(registration.app).toBe("helpdesk");
@@ -324,6 +342,151 @@ describe("helpdesk service contract", () => {
     const all = JSON.stringify(registration);
     for (const word of ['"subject":{', '"email":{', '"phone":{', '"name":{']) {
       expect(all, word).not.toContain(word);
+    }
+  });
+
+  // U3 of issue 41
+  it("U3: Ticket has the required field channel, TicketCreate has none", () => {
+    expect(doc.components.schemas.Ticket.required).toContain("channel");
+    expect(doc.components.schemas.TicketCreate.properties.channel).toBeUndefined();
+    const validate = check("Ticket");
+    const base = {
+      id: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      number: 1,
+      subject: "s",
+      status: "open",
+      priority: "normal",
+      customerId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
+      createdAt: "2026-11-27T10:15:00Z",
+      updatedAt: "2026-11-27T10:15:00Z",
+    };
+    expect(validate({ ...base, channel: "email" })).toBe(true);
+    expect(validate({ ...base, channel: "web" })).toBe(false);
+    expect(validate(base)).toBe(false);
+  });
+
+  // U4 and U5 of issue 41 (examples in U147), the limits of text and attachments
+  it("U4: TicketMessage limits", () => {
+    const validate = check("TicketMessage");
+    const base = {
+      id: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+      ticketId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      kind: "customer_email",
+      text: "t",
+      textTruncated: false,
+      attachments: [],
+      createdAt: "2026-11-27T10:15:00Z",
+    };
+    const file = { contentType: "text/plain", sizeBytes: 1 };
+    expect(validate({ ...base, text: "t".repeat(262144) })).toBe(true);
+    expect(validate({ ...base, text: "t".repeat(262145) })).toBe(false);
+    expect(validate({ ...base, attachments: Array(200).fill(file) })).toBe(true);
+    expect(validate({ ...base, attachments: Array(201).fill(file) })).toBe(false);
+    expect(validate({ ...base, kind: "agent_reply", deliveryStatus: "failed", failureCode: "sender_not_allowed" })).toBe(true);
+    expect(validate({ ...base, failureCode: "Bad Code" })).toBe(false);
+  });
+
+  // U6 and U7 of issue 41
+  it("U6: TicketMessages_list and TicketMessages_reply responses", () => {
+    const list = byId["TicketMessages_list"].op;
+    expect(Object.keys(list.responses).sort()).toEqual(
+      ["200", "400", "401", "403", "404", "429", "500", "503"],
+    );
+    const reply = byId["TicketMessages_reply"].op;
+    expect(Object.keys(reply.responses).sort()).toEqual(
+      ["202", "400", "401", "403", "404", "409", "422", "429", "500", "503"],
+    );
+    for (const op of [list, reply]) {
+      for (const status of ["429", "503"]) {
+        expect(op.responses[status].headers["Retry-After"], status).toBeDefined();
+      }
+    }
+    const validate = check("TicketReplyCreate");
+    expect(validate({ text: "t".repeat(65536) })).toBe(true);
+    expect(validate({ text: "t".repeat(65537) })).toBe(false);
+    expect(validate({ text: "" })).toBe(false);
+  });
+
+  // U12 and U13 of issue 41
+  it("U12: the reply has the optional Idempotency-Key header", () => {
+    const params: Doc[] = byId["TicketMessages_reply"].op.parameters.map((p: Doc) =>
+      p.$ref ? doc.components.parameters[p.$ref.split("/").pop()!] : p,
+    );
+    const header = params.find((p) => p.in === "header" && p.name === "Idempotency-Key")!;
+    expect(header).toBeDefined();
+    expect(header.required ?? false).toBe(false);
+    expect(header.schema.minLength).toBe(1);
+    expect(header.schema.maxLength).toBe(255);
+    expect(header.schema.pattern).toBe("^[ -~]+$");
+    const text = byId["TicketMessages_reply"].op.description;
+    expect(text).toContain("422 `idempotency_key_reused`");
+    expect(text).toContain("409 `idempotency_request_in_progress`");
+    expect(text).toContain("`Retry-After`");
+    expect(byId["TicketMessages_reply"].op.responses["409"].headers["Retry-After"]).toBeDefined();
+  });
+
+  // R3 of review 038: U10 failures for the event data MessageReceivedData
+  it("R3: MessageReceivedData rejects an extra field and the channel api", () => {
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "helpdesk.message.received");
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(entry.dataSchema);
+    const base = {
+      ticketId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      number: 42,
+      messageId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
+      channel: "email",
+      ticketCreated: true,
+    };
+    expect(validate(base)).toBe(true);
+    expect(validate({ ...base, subject: "Hello" })).toBe(false);
+    expect(validate({ ...base, channel: "api" })).toBe(false);
+  });
+
+  // R4, R6, R7, and R8 of review 038
+  it("R4 and R6: the text and the senderVerified rules are in the doc text", () => {
+    const props = doc.components.schemas["TicketMessage"].properties;
+    expect(props.text.description).toContain("`(no text)`");
+    expect(props.senderVerified.description).toContain("always sends `senderVerified`");
+    expect(props.senderVerified.description).toContain("unless the value is `true`");
+  });
+
+  it("R7: the list of messages has a maximum pageSize of 50", () => {
+    const params: Doc[] = byId["TicketMessages_list"].op.parameters.map((p: Doc) =>
+      p.$ref ? doc.components.parameters[p.$ref.split("/").pop()!] : p,
+    );
+    const size = params.find((p) => p.name === "pageSize")!;
+    expect(size.schema.maximum).toBe(50);
+    expect(size.schema.minimum).toBe(1);
+    expect(size.schema.default).toBe(20);
+    expect(byId["TicketMessages_list"].op.description).toContain("maximum of 50");
+  });
+
+  it("R8: a key on another ticket gives idempotency_key_reused", () => {
+    const text = byId["TicketMessages_reply"].op.description;
+    expect(text).toContain("same request (path parameters and body)");
+    expect(text).toContain("different `ticketId`");
+  });
+
+  // U14 of issue 41
+  it("U14: TicketMessageAttachment file name and content type", () => {
+    const validate = check("TicketMessageAttachment");
+    const file = { contentType: "application/pdf", sizeBytes: 1 };
+    expect(validate({ ...file, filename: "report.pdf" })).toBe(true);
+    expect(validate({ ...file, filename: "a\nb.pdf" })).toBe(false);
+    expect(validate({ ...file, filename: "a\u202eb.pdf" })).toBe(false);
+    expect(validate({ ...file, contentType: "text plain" })).toBe(false);
+  });
+
+  // U15 of issue 41
+  it("U15: response unions tell a client to accept an unknown value", () => {
+    for (const name of [
+      "TicketMessageKind",
+      "TicketChannel",
+      "TicketMessageDeliveryStatus",
+      "TicketReplyFailureCode",
+    ]) {
+      expect(doc.components.schemas[name].description, name).toContain(
+        "A client must accept an unknown value",
+      );
     }
   });
 });

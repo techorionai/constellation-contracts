@@ -134,6 +134,8 @@ export const subjectPrefixes: Record<string, string> = {
   TicketStatusChangedData: "tickets",
   CustomerCreatedData: "customers",
   CustomerUpdatedData: "customers",
+  MessageReceivedData: "tickets",
+  ReplyCreatedData: "tickets",
   EmailMessageSentData: "messages",
   EmailMessageFailedData: "messages",
   EmailMessageSuppressedData: "messages",

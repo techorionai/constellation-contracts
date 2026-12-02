@@ -705,4 +705,26 @@ describe("email service contract", () => {
       expect(String(byId[id].op.description ?? ""), id).toContain("email:inbound_message:read");
     }
   });
+
+  // U1 and U2 of issue 41
+  it("U1: Message has the optional field messageIdHeader", () => {
+    const schema = doc.components.schemas.Message;
+    expect(schema.properties.messageIdHeader).toBeDefined();
+    expect(schema.required).not.toContain("messageIdHeader");
+    const base = {
+      id: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      senderApp: "helpdesk",
+      status: "sent",
+      from: "support@example.com",
+      recipients: [],
+      attempts: 1,
+      sendAt: "2026-11-27T10:15:00Z",
+      createdAt: "2026-11-27T10:15:00Z",
+      updatedAt: "2026-11-27T10:15:00Z",
+    };
+    const validate = check("Message");
+    expect(validate({ ...base, messageIdHeader: "<0101abc@email.amazonses.com>" })).toBe(true);
+    expect(validate(base)).toBe(true);
+    expect(validate({ ...base, messageIdHeader: "<a@b>\r<c@d>" })).toBe(false);
+  });
 });

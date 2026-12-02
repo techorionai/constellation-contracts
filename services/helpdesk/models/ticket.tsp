@@ -23,6 +23,16 @@ union TicketPriority {
   "urgent",
 }
 
+/**
+ * Channel through which the helpdesk got a ticket.
+ * A client must accept an unknown value. A later release can add a value as a MINOR change.
+ */
+@friendlyName("TicketChannel")
+union TicketChannel {
+  "api",
+  "email",
+}
+
 /** A ticket of the helpdesk. */
 @friendlyName("Ticket")
 model Ticket {
@@ -51,6 +61,9 @@ model Ticket {
 
   /** ID of the customer of the ticket. */
   customerId: ResourceId;
+
+  /** Channel of the ticket. A ticket that the API creates has the channel `api`. */
+  channel: TicketChannel;
 
   /** Time when the ticket was created. */
   createdAt: utcDateTime;
