@@ -70,6 +70,9 @@ model Ticket {
 
   /** Time when the ticket was changed. */
   updatedAt: utcDateTime;
+
+  /** SLA state of the ticket. Present when the ticket has a timer. */
+  sla?: TicketSla;
 }
 
 /** Request to create a ticket. The status of a new ticket is `open`. */
@@ -123,6 +126,9 @@ model TicketFilters {
 
   /** Return only the tickets of this customer. */
   @query customerId?: ResourceId;
+
+  /** `true` returns the tickets with a breached SLA target. `false` returns the tickets with no breached target. */
+  @query slaBreached?: boolean;
 }
 
 /** One page of tickets. */

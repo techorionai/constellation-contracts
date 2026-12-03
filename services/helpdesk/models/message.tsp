@@ -40,6 +40,18 @@ union TicketReplyFailureCode {
 }
 
 /**
+ * Type of the principal that wrote a reply.
+ * A client must accept an unknown value. A later release can add a value as a MINOR change.
+ */
+@friendlyName("TicketMessageAuthorType")
+union TicketMessageAuthorType {
+  "user",
+  "agent",
+  "service",
+  "workflow",
+}
+
+/**
  * Safe file name of an attachment.
  * It has no slash, no backslash, no double quote, no control character, no format character, and no line or paragraph separator.
  * It does not start with a dot. It does not end with a dot or a space.
@@ -118,6 +130,18 @@ model TicketMessage {
   @minLength(1)
   @maxLength(255)
   authorId?: string;
+
+  /**
+   * Type of the principal that wrote the reply. Only for the kind `agent_reply`.
+   * It is `agent` if the principal is an agent or if an agent acts for the user.
+   * A reply from before this release has no `authorType`.
+   */
+  authorType?: TicketMessageAuthorType;
+
+  /** The `sub` of the agent that acted for the user. Only for the kind `agent_reply`. */
+  @minLength(1)
+  @maxLength(255)
+  actId?: string;
 
   /**
    * Text of the message. It is content from an unknown sender for the kind `customer_email`.

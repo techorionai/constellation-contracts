@@ -222,5 +222,86 @@
         }
       }
     ]
+  },
+  "SlaBreachedData": {
+    "valid": [
+      {
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 42,
+        "target": "resolution",
+        "priority": "urgent",
+        "dueAt": "2026-12-03T10:00:00Z"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown target",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "next_reply",
+          "priority": "urgent",
+          "dueAt": "2026-12-03T10:00:00Z"
+        }
+      },
+      {
+        "rule": "unknown priority",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "resolution",
+          "priority": "critical",
+          "dueAt": "2026-12-03T10:00:00Z"
+        }
+      },
+      {
+        "rule": "missing dueAt",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "resolution",
+          "priority": "urgent"
+        }
+      }
+    ]
+  },
+  "SlaPolicyUpdatedData": {
+    "valid": [
+      {
+        "priority": "high",
+        "changedFields": [
+          "first_response_minutes",
+          "resolution_minutes"
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "empty changedFields",
+        "value": {
+          "priority": "high",
+          "changedFields": []
+        }
+      },
+      {
+        "rule": "duplicate item",
+        "value": {
+          "priority": "high",
+          "changedFields": [
+            "resolution_minutes",
+            "resolution_minutes"
+          ]
+        }
+      },
+      {
+        "rule": "unknown field name",
+        "value": {
+          "priority": "high",
+          "changedFields": [
+            "priority"
+          ]
+        }
+      }
+    ]
   }
 }

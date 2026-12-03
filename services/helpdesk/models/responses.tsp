@@ -194,3 +194,27 @@ alias HelpdeskCommonErrors =
   | HelpdeskUnauthorized
   | HelpdeskForbidden
   | HelpdeskInternalServerError;
+
+/** An SLA policy response with the no-store headers. */
+@friendlyName("SlaPolicyResponse")
+model SlaPolicyResponse {
+  /** Status of the response. */
+  @statusCode statusCode: 200;
+
+  ...HelpdeskNoStoreHeaders;
+
+  /** The SLA policy. */
+  @body body: SlaPolicy;
+}
+
+/** An SLA policy list response with the no-store headers. */
+@friendlyName("SlaPolicyListResponse")
+model SlaPolicyListResponse {
+  /** Status of the response. */
+  @statusCode statusCode: 200;
+
+  ...HelpdeskNoStoreHeaders;
+
+  /** The 4 SLA policies. */
+  @body body: SlaPolicyList;
+}
