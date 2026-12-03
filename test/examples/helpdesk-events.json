@@ -160,6 +160,13 @@
         "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
         "channel": "email",
         "ticketCreated": true
+      },
+      {
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 43,
+        "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+        "channel": "web",
+        "ticketCreated": true
       }
     ],
     "invalid": [

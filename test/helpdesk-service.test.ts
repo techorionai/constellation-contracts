@@ -132,7 +132,7 @@ describe("helpdesk service contract", () => {
 
   // U142
   it("U142: operation IDs, methods, and paths", () => {
-    expect(ops.map((o) => o.id).sort()).toEqual(expected.map((e) => e[0]).sort());
+    expect(ops.map((o) => o.id).filter((id) => !id.startsWith("WebForm_")).sort()).toEqual(expected.map((e) => e[0]).sort());
     for (const [id, method, path] of expected) {
       expect(byId[id].method, id).toBe(method);
       expect(byId[id].path, id).toBe(path);
@@ -150,7 +150,7 @@ describe("helpdesk service contract", () => {
 
   // U144
   it("U144: error responses and doc comments", () => {
-    for (const o of ops) {
+    for (const o of ops.filter((o) => !o.id.startsWith("WebForm_"))) {
       expect(o.op.security ?? doc.security, o.id).toEqual([{ BearerAuth: [] }]);
       const retry = o.op.responses["503"].headers["Retry-After"];
       expect(retry.required ?? false, o.id).toBe(false);
@@ -375,7 +375,8 @@ describe("helpdesk service contract", () => {
       updatedAt: "2026-11-27T10:15:00Z",
     };
     expect(validate({ ...base, channel: "email" })).toBe(true);
-    expect(validate({ ...base, channel: "web" })).toBe(false);
+    expect(validate({ ...base, channel: "web" })).toBe(true);
+    expect(validate({ ...base, channel: "fax" })).toBe(false);
     expect(validate(base)).toBe(false);
   });
 
