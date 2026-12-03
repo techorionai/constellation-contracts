@@ -82,6 +82,14 @@ A consumer that reads inbound email uses the operations `InboundMessages_list`, 
 
 ## Helpdesk
 
+- `Customers_list`, `Customers_get`, and `Customers_lookup` read customers. They need `helpdesk:customer:read`. `Customers_create` and `Customers_update` need `helpdesk:customer:write`.
+- `Tickets_list` and `Tickets_get` read tickets. They need `helpdesk:ticket:read`. `Tickets_create` and `Tickets_update` need `helpdesk:ticket:write`.
+- `SlaPolicies_list` lists the 4 SLA policies, one for each ticket priority. The order is `urgent`, `high`, `normal`, `low`. It needs `helpdesk:ticket:read`.
+- `SlaPolicies_update` replaces the SLA policy of one priority. It needs `helpdesk:sla_policy:write`. The role `admin` has it. The roles `support_agent` and `viewer` do not. A target that is not in the body has no timer after the change. A change applies only to new tickets and to later priority changes.
+- A ticket has the optional field `sla` with the timers `firstResponse` and `resolution`. The doc text of `TicketSla` gives the rules of the timers. The timers count calendar time. `Tickets_list` has the optional filter `slaBreached`.
+- `authorType` and `actId` of a reply message tell the type of the principal that wrote the reply. A client must accept an unknown value of `authorType`.
+- The events `helpdesk.sla.breached` and `helpdesk.sla_policy.updated` are new. The `subject` of a breach is `tickets/<ticketId>`. The `subject` of a policy change is `sla-policies/<priority>`.
+- The audit action of a policy change is `helpdesk:sla_policy:update`. The audit target type is `sla_policy`. A permission and an audit action use the same resource, and the audit action has the verb of the change. For example, `helpdesk:sla_policy:write` permits `helpdesk:sla_policy:update`.
 - `TicketMessages_list` lists the messages of a ticket in the order `createdAt` ascending. It needs `helpdesk:ticket:read`.
 - `TicketMessages_reply` sends a reply to the customer of a ticket. It needs `helpdesk:ticket:reply`. The role `support_agent` has it. The role `viewer` does not.
 - The response of a reply is 202. The `deliveryStatus` is `pending`. Use `TicketMessages_list` to see the later status.

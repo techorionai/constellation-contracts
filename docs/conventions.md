@@ -294,6 +294,27 @@ model TicketCreated {
 model TicketCreatedEvent is CloudEvent<TicketCreated>;
 ```
 
+A resource with no UUID, for example a policy for each priority, uses a fixed key in the `subject`. This example has the `@@pattern` line of `SlaPolicyUpdatedEvent`. The tests compile it.
+
+```tsp example
+import "./lib";
+
+using Constellation.Common;
+
+namespace Constellation.Policies;
+
+/** Data of the policy updated event. */
+model PolicyUpdated {
+  /** Priority of the policy. */
+  priority: string;
+}
+
+/** The policy updated event. The `subject` is `sla-policies/<priority>`. */
+model PolicyUpdatedEvent is CloudEvent<PolicyUpdated>;
+
+@@pattern(PolicyUpdatedEvent.subject, "^sla-policies/(low|normal|high|urgent)$");
+```
+
 ## Errors (RFC 9457)
 
 An error response has the content type `application/problem+json`. The body is a `Problem`.

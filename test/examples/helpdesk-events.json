@@ -48,7 +48,10 @@
       {
         "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
         "number": 42,
-        "changedFields": ["subject", "priority"]
+        "changedFields": [
+          "subject",
+          "priority"
+        ]
       }
     ],
     "invalid": [
@@ -65,7 +68,10 @@
         "value": {
           "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
           "number": 42,
-          "changedFields": ["subject", "subject"]
+          "changedFields": [
+            "subject",
+            "subject"
+          ]
         }
       },
       {
@@ -73,7 +79,9 @@
         "value": {
           "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
           "number": 42,
-          "changedFields": ["status"]
+          "changedFields": [
+            "status"
+          ]
         }
       }
     ]
@@ -108,7 +116,11 @@
     ]
   },
   "CustomerCreatedData": {
-    "valid": [{ "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89" }],
+    "valid": [
+      {
+        "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89"
+      }
+    ],
     "invalid": [
       {
         "rule": "unknown property",
@@ -117,14 +129,19 @@
           "email": "ada@example.com"
         }
       },
-      { "rule": "missing customerId", "value": {} }
+      {
+        "rule": "missing customerId",
+        "value": {}
+      }
     ]
   },
   "CustomerUpdatedData": {
     "valid": [
       {
         "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-        "changedFields": ["email"]
+        "changedFields": [
+          "email"
+        ]
       }
     ],
     "invalid": [
@@ -139,14 +156,19 @@
         "rule": "duplicate item",
         "value": {
           "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-          "changedFields": ["name", "name"]
+          "changedFields": [
+            "name",
+            "name"
+          ]
         }
       },
       {
         "rule": "unknown property",
         "value": {
           "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-          "changedFields": ["name"],
+          "changedFields": [
+            "name"
+          ],
           "name": "Ada"
         }
       }
@@ -219,6 +241,87 @@
           "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
           "number": 0,
           "messageId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93"
+        }
+      }
+    ]
+  },
+  "SlaBreachedData": {
+    "valid": [
+      {
+        "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 42,
+        "target": "resolution",
+        "priority": "urgent",
+        "dueAt": "2026-12-03T10:00:00Z"
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "unknown target",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "next_reply",
+          "priority": "urgent",
+          "dueAt": "2026-12-03T10:00:00Z"
+        }
+      },
+      {
+        "rule": "unknown priority",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "resolution",
+          "priority": "critical",
+          "dueAt": "2026-12-03T10:00:00Z"
+        }
+      },
+      {
+        "rule": "missing dueAt",
+        "value": {
+          "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+          "number": 42,
+          "target": "resolution",
+          "priority": "urgent"
+        }
+      }
+    ]
+  },
+  "SlaPolicyUpdatedData": {
+    "valid": [
+      {
+        "priority": "high",
+        "changedFields": [
+          "first_response_minutes",
+          "resolution_minutes"
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "rule": "empty changedFields",
+        "value": {
+          "priority": "high",
+          "changedFields": []
+        }
+      },
+      {
+        "rule": "duplicate item",
+        "value": {
+          "priority": "high",
+          "changedFields": [
+            "resolution_minutes",
+            "resolution_minutes"
+          ]
+        }
+      },
+      {
+        "rule": "unknown field name",
+        "value": {
+          "priority": "high",
+          "changedFields": [
+            "priority"
+          ]
         }
       }
     ]

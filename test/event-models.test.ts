@@ -59,8 +59,8 @@ const compile = (doc: Doc, name: string) =>
 
 describe("event models of all services", () => {
   // U5
-  it("U5: the loop has 26 types", () => {
-    expect(items).toHaveLength(26);
+  it("U5: the loop has 28 types", () => {
+    expect(items).toHaveLength(28);
     const found = items.map((i) => i.data).sort();
     const known = Object.keys(prefixes).sort();
     expect(
@@ -101,6 +101,14 @@ describe("event models of all services", () => {
       const re = new RegExp(
         doc.components.schemas[event].properties.subject.pattern,
       );
+      if (data === "SlaPolicyUpdatedData") {
+        // The subject has a priority and not a UUID (issue 43).
+        expect(re.test(`${prefix}/urgent`)).toBe(true);
+        for (const bad of [`${prefix}/x`, `${prefix}/`, `x/${prefix}/low`, `${prefix}/low/x`, `${prefix}/Low`]) {
+          expect(re.test(bad), bad).toBe(false);
+        }
+        return;
+      }
       expect(re.test(`${prefix}/${uuid}`)).toBe(true);
       for (const bad of [
         `${prefix}/${uuid.toUpperCase()}`,

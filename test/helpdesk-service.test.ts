@@ -51,6 +51,8 @@ const expected: [string, string, string, string, string][] = [
   ["Tickets_update", "patch", "/v1/tickets/{ticketId}", "helpdesk:ticket:write", "200"],
   ["TicketMessages_list", "get", "/v1/tickets/{ticketId}/messages", "helpdesk:ticket:read", "200"],
   ["TicketMessages_reply", "post", "/v1/tickets/{ticketId}/replies", "helpdesk:ticket:reply", "202"],
+  ["SlaPolicies_list", "get", "/v1/sla-policies", "helpdesk:ticket:read", "200"],
+  ["SlaPolicies_update", "put", "/v1/sla-policies/{priority}", "helpdesk:sla_policy:write", "200"],
 ];
 
 const eventModels = [
@@ -61,6 +63,8 @@ const eventModels = [
   "CustomerUpdatedData",
   "MessageReceivedData",
   "ReplyCreatedData",
+  "SlaBreachedData",
+  "SlaPolicyUpdatedData",
 ];
 
 interface Operation {
@@ -169,6 +173,8 @@ describe("helpdesk service contract", () => {
       Tickets_update: ["empty_update", "ticket_not_found"],
       TicketMessages_list: ["invalid_page_token", "invalid_parameter", "ticket_not_found"],
       TicketMessages_reply: ["ticket_not_found", "ticket_closed", "validation_failed"],
+      SlaPolicies_list: [],
+      SlaPolicies_update: ["sla_policy_not_found", "validation_failed"],
     };
     for (const [id, words] of Object.entries(codes)) {
       for (const word of words) {
@@ -176,7 +182,7 @@ describe("helpdesk service contract", () => {
       }
       expect(byId[id].op.description, id).toContain("unavailable");
     }
-    for (const id of ["Customers_update", "Tickets_update"]) {
+    for (const id of ["Customers_update", "Tickets_update", "SlaPolicies_update"]) {
       expect(byId[id].op.description, id).toContain("no real change");
       expect(byId[id].op.description, id).toContain(
         "writes no event and no audit entry",
@@ -232,6 +238,7 @@ describe("helpdesk service contract", () => {
     expect([...keys].sort()).toEqual([
       "helpdesk:customer:read",
       "helpdesk:customer:write",
+      "helpdesk:sla_policy:write",
       "helpdesk:ticket:read",
       "helpdesk:ticket:reply",
       "helpdesk:ticket:write",
@@ -239,11 +246,16 @@ describe("helpdesk service contract", () => {
     const roles = Object.fromEntries(
       manifest.defaultRoles.map((r: Doc) => [r.key, r.permissions]),
     );
-    expect(Object.keys(roles).sort()).toEqual(["support_agent", "viewer"]);
+    expect(Object.keys(roles).sort()).toEqual(["admin", "support_agent", "viewer"]);
     for (const list of Object.values<string[]>(roles)) {
       for (const key of list) expect(keys).toContain(key);
     }
-    expect([...roles.support_agent].sort()).toEqual([...keys].sort());
+    expect([...roles.admin].sort()).toEqual([...keys].sort());
+    expect(roles.support_agent).not.toContain("helpdesk:sla_policy:write");
+    expect(roles.viewer).not.toContain("helpdesk:sla_policy:write");
+    expect([...roles.support_agent].sort()).toEqual(
+      keys.filter((key) => key !== "helpdesk:sla_policy:write").sort(),
+    );
     expect(roles.viewer).not.toContain("helpdesk:ticket:reply");
     expect([...roles.viewer].sort()).toEqual([
       "helpdesk:customer:read",
@@ -308,6 +320,8 @@ describe("helpdesk service contract", () => {
       "helpdesk.customer.updated",
       "helpdesk.message.received",
       "helpdesk.reply.created",
+      "helpdesk.sla.breached",
+      "helpdesk.sla_policy.updated",
     ]);
     expect(registration.source).toBe("/helpdesk");
     expect(registration.app).toBe("helpdesk");
@@ -488,5 +502,118 @@ describe("helpdesk service contract", () => {
         "A client must accept an unknown value",
       );
     }
+  });
+
+  // U1 and U12 of issue 43
+  it("U1: SlaPolicy and U12: SlaPolicyList and SlaPolicyUpdate", () => {
+    const policy = doc.components.schemas.SlaPolicy;
+    expect([...policy.required].sort()).toEqual(["priority", "updatedAt"]);
+    for (const name of ["firstResponseMinutes", "resolutionMinutes"]) {
+      expect(policy.properties[name].minimum, name).toBe(1);
+      expect(policy.properties[name].maximum, name).toBe(525600);
+      expect(doc.components.schemas.SlaPolicyUpdate.properties[name].minimum, name).toBe(1);
+      expect(doc.components.schemas.SlaPolicyUpdate.properties[name].maximum, name).toBe(525600);
+    }
+    expect(doc.components.schemas.SlaPolicyUpdate.required ?? []).toEqual([]);
+    const list = doc.components.schemas.SlaPolicyList.properties.items;
+    expect(list.minItems).toBe(4);
+    expect(list.maxItems).toBe(4);
+    const validate = check("SlaPolicyUpdate");
+    expect(validate({})).toBe(true);
+    expect(validate({ firstResponseMinutes: 1, resolutionMinutes: 525600 })).toBe(true);
+    expect(validate({ firstResponseMinutes: 0 })).toBe(false);
+    expect(validate({ resolutionMinutes: 525601 })).toBe(false);
+  });
+
+  // U2 and U13 of issue 43
+  it("U2: TicketSla and SlaTarget, U13: the rules are in the doc text", () => {
+    const target = doc.components.schemas.SlaTarget;
+    expect([...target.required].sort()).toEqual(["breached", "dueAt", "paused"]);
+    for (const name of ["dueAt", "completedAt", "stoppedAt", "pausedAt"]) {
+      expect(target.properties[name].format, name).toBe("date-time");
+    }
+    const text = doc.components.schemas.TicketSla.description;
+    for (const word of [
+      "Stop rule",
+      "Pause rule",
+      "Case 1",
+      "Case 2",
+      "Case 3",
+      "calendar time",
+      "A breach is final",
+    ]) {
+      expect(text, word).toContain(word);
+    }
+  });
+
+  // U3 and U4 of issue 43
+  it("U3: Ticket.sla and slaBreached, U4: authorType and actId", () => {
+    expect(doc.components.schemas.Ticket.required).not.toContain("sla");
+    expect(doc.components.schemas.Ticket.properties.sla).toBeDefined();
+    const params: Doc[] = byId["Tickets_list"].op.parameters.map((p: Doc) =>
+      p.$ref ? doc.components.parameters[p.$ref.split("/").pop()!] : p,
+    );
+    const filter = params.find((p) => p.name === "slaBreached")!;
+    expect(filter.in).toBe("query");
+    expect(filter.required ?? false).toBe(false);
+    expect(filter.schema.type).toBe("boolean");
+    const message = doc.components.schemas.TicketMessage.properties;
+    expect(message.authorType).toBeDefined();
+    expect(message.actId.minLength).toBe(1);
+    expect(message.actId.maxLength).toBe(255);
+    const type = doc.components.schemas.TicketMessageAuthorType;
+    expect(type.description).toContain("A client must accept an unknown value");
+    expect(check("TicketMessageAuthorType")("workflow")).toBe(true);
+  });
+
+  // U6 of issue 43
+  it("U6: SlaPolicies_update responses and headers", () => {
+    const update = byId["SlaPolicies_update"].op;
+    expect(Object.keys(update.responses).sort()).toEqual(
+      ["200", "400", "401", "403", "404", "422", "500", "503"],
+    );
+    const priority = update.parameters.find((p: Doc) => p.name === "priority");
+    expect(priority.schema.maxLength).toBe(32);
+    for (const id of ["SlaPolicies_list", "SlaPolicies_update"]) {
+      const ok = byId[id].op.responses["200"];
+      expect(ok.headers["Cache-Control"].schema.enum, id).toEqual(["no-store"]);
+      expect(ok.headers["Pragma"].schema.enum, id).toEqual(["no-cache"]);
+    }
+  });
+
+  // U8, U9, and U14 of issue 43
+  it("U8: the SLA event data, U9: the subject pattern, U14: changedFields", () => {
+    const find = (type: string) =>
+      new Ajv2020({ strict: true, validateFormats: false }).compile(
+        registration.eventTypes.find((t: Doc) => t.type === type).dataSchema,
+      );
+    const breached = find("helpdesk.sla.breached");
+    const base = {
+      ticketId: "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      number: 42,
+      target: "first_response",
+      priority: "high",
+      dueAt: "2026-12-03T10:00:00Z",
+    };
+    expect(breached(base)).toBe(true);
+    expect(breached({ ...base, extra: 1 })).toBe(false);
+    expect(breached({ ...base, target: "other" })).toBe(false);
+    for (const key of Object.keys(base)) {
+      const { [key]: _removed, ...rest } = base as Doc;
+      expect(breached(rest), key).toBe(false);
+    }
+    const updated = find("helpdesk.sla_policy.updated");
+    const data = { priority: "urgent", changedFields: ["first_response_minutes"] };
+    expect(updated(data)).toBe(true);
+    expect(updated({ ...data, extra: 1 })).toBe(false);
+    expect(updated({ ...data, changedFields: [] })).toBe(false);
+    expect(updated({ ...data, changedFields: ["resolution_minutes", "resolution_minutes"] })).toBe(false);
+    expect(updated({ ...data, changedFields: ["name"] })).toBe(false);
+    const schemas = doc.components.schemas;
+    expect(schemas.SlaPolicyUpdatedData.additionalProperties).toBe(false);
+    expect(schemas.SlaBreachedData.additionalProperties).toBe(false);
+    const subject = new RegExp(schemas.SlaPolicyUpdatedEvent.properties.subject.pattern);
+    expect(subject.test("sla-policies/urgent")).toBe(true);
+    expect(subject.test("sla-policies/x")).toBe(false);
   });
 });
