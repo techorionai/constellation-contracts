@@ -564,6 +564,9 @@ describe("helpdesk service contract", () => {
     const type = doc.components.schemas.TicketMessageAuthorType;
     expect(type.description).toContain("A client must accept an unknown value");
     expect(check("TicketMessageAuthorType")("workflow")).toBe(true);
+    expect(type.enum).toEqual(["user", "agent", "service", "workflow"]);
+    // The schema lists the known values only. The description tells a client to accept a new value.
+    expect(check("TicketMessageAuthorType")("robot")).toBe(false);
   });
 
   // U6 of issue 43

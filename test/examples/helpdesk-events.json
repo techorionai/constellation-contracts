@@ -48,10 +48,7 @@
       {
         "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
         "number": 42,
-        "changedFields": [
-          "subject",
-          "priority"
-        ]
+        "changedFields": ["subject", "priority"]
       }
     ],
     "invalid": [
@@ -68,10 +65,7 @@
         "value": {
           "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
           "number": 42,
-          "changedFields": [
-            "subject",
-            "subject"
-          ]
+          "changedFields": ["subject", "subject"]
         }
       },
       {
@@ -79,9 +73,7 @@
         "value": {
           "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
           "number": 42,
-          "changedFields": [
-            "status"
-          ]
+          "changedFields": ["status"]
         }
       }
     ]
@@ -116,11 +108,7 @@
     ]
   },
   "CustomerCreatedData": {
-    "valid": [
-      {
-        "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89"
-      }
-    ],
+    "valid": [{ "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89" }],
     "invalid": [
       {
         "rule": "unknown property",
@@ -129,19 +117,14 @@
           "email": "ada@example.com"
         }
       },
-      {
-        "rule": "missing customerId",
-        "value": {}
-      }
+      { "rule": "missing customerId", "value": {} }
     ]
   },
   "CustomerUpdatedData": {
     "valid": [
       {
         "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-        "changedFields": [
-          "email"
-        ]
+        "changedFields": ["email"]
       }
     ],
     "invalid": [
@@ -156,19 +139,14 @@
         "rule": "duplicate item",
         "value": {
           "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-          "changedFields": [
-            "name",
-            "name"
-          ]
+          "changedFields": ["name", "name"]
         }
       },
       {
         "rule": "unknown property",
         "value": {
           "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-          "changedFields": [
-            "name"
-          ],
+          "changedFields": ["name"],
           "name": "Ada"
         }
       }
