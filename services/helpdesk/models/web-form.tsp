@@ -27,7 +27,10 @@ model WebFormChallenge {
   @pattern("^[0-9a-f]{64}$")
   challenge: string;
 
-  /** The highest value of `number` that the client tries. */
+  /**
+   * The highest value of `number` that the client tries.
+   * The minimum is only for tests. A production deployment must use a much higher value.
+   */
   @minValue(1000)
   @maxValue(10000000)
   maxnumber: int32;

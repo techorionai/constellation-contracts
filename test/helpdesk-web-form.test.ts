@@ -106,6 +106,7 @@ describe("helpdesk web form contract", () => {
     );
     for (const status of ["404", "413", "415", "422", "429", "500", "503"]) {
       expect(Object.keys(responses[status].content), status).toEqual(["application/problem+json"]);
+      expect(responses[status].content["application/problem+json"].schema.$ref, status).toBeDefined();
     }
     expect(responses["429"].headers["Retry-After"].required).toBe(true);
   });
@@ -244,12 +245,24 @@ describe("helpdesk web form contract", () => {
       expect(schemaNames.filter((n) => n === name), name).toHaveLength(1);
     }
     for (const id of webOps) {
-      const other = ops["Customers_get"].responses["404"].content["application/problem+json"].schema;
-      expect(other.$ref).toBeDefined();
+      for (const header of ["Cache-Control", "Pragma"]) {
+        expect(ops[id].responses["429"].headers[header], `${id} ${header}`).toBeDefined();
+      }
       expect(ops[id].responses["429"].headers["Retry-After"].required, id).toBe(true);
       expect(ops[id].responses["429"].content["application/problem+json"].schema.$ref, id).toBe(
         ops["TicketMessages_reply"].responses["429"].content["application/problem+json"].schema.$ref,
       );
     }
+  });
+
+  // R5, R6, R7
+  it("states the rules for the reply subject, the client IP, and the proof cost", () => {
+    expect(ops["WebForm_submit"].description).toContain("does not copy the submitted `subject`");
+    expect(ops["TicketMessages_reply"].description).toContain("does not copy the subject");
+    for (const id of webOps) {
+      expect(ops[id].description, id).toContain("connection peer address");
+      expect(ops[id].description, id).toContain("proxies that the operator configures");
+    }
+    expect(doc.components.schemas.WebFormChallenge.properties.maxnumber.description).toContain("much higher value");
   });
 });
