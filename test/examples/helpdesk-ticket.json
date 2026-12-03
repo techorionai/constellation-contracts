@@ -118,7 +118,7 @@
         "status": "open",
         "priority": "normal",
         "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
-        "channel": "web",
+        "channel": "fax",
         "createdAt": "2026-11-27T10:15:00Z",
         "updatedAt": "2026-11-27T10:15:00Z"
       }

@@ -101,6 +101,17 @@ A consumer that reads inbound email uses the operations `InboundMessages_list`, 
 - A reply key is part of the request. The same key on another ticket gives 422 `idempotency_key_reused`.
 - The events are `helpdesk.message.received` and `helpdesk.reply.created`. The `subject` of each is `tickets/<ticketId>`. The data has IDs only. It has no text and no address.
 - The audit actions of the helpdesk are the permission keys: `helpdesk:ticket:create`, `helpdesk:ticket:update`, and `helpdesk:ticket:reply`. An inbound message writes `helpdesk:ticket:create` or `helpdesk:ticket:update` with `details.channel` `email`.
+- `WebForm_createChallenge` and `WebForm_submit` are the public operations of the web form channel. They have no platform token and no scope. They have `x-public-operation: true`. The paths are `POST /v1/public/web-form/challenges` and `POST /v1/public/web-form/submissions`.
+- A client gets a challenge in the ALTCHA format: `algorithm`, `challenge`, `maxnumber`, `salt`, and `signature`. The helpdesk sends `SHA-256` in this release. The client finds the integer `number` from 0 to `maxnumber` with `SHA-256(salt + number) = challenge`. A client must accept an unknown `algorithm`, and shows an error if it cannot compute it. The salt has the expiry time of the challenge.
+- `WebForm_submit` has the body `WebFormSubmission`: `name`, `email`, `subject`, `text`, `proof`, and the optional hidden field `website`. `proof` is the base64 of the JSON object with `algorithm`, `challenge`, `number`, `salt`, and `signature`. The response is 202 with no body and no ticket number.
+- The service does the checks of `WebForm_submit` in this order: web form on (404 `web_form_disabled`), body size of 64 KiB (413), rate limit for each client IP address (429), media type (415), schema (422 `validation_failed`), proof (422 `invalid_proof`), hidden field (202 with no ticket), and the limits for each email address and for all web tickets (429). A 429 has `Retry-After`.
+- The email address of a web form request is not verified. A message of the kind `customer_web` has `senderVerified` `false`. Show a warning. A ticket of the web form has the channel `web`.
+- A reply email to a `web` ticket does not copy the subject that the customer submitted. The service uses a fixed subject. The client shows a warning that the address is not verified.
+- The rate limit of the public web form operations is for each client IP address. The client IP address is the connection peer address. The service uses a forwarded header only from proxies that the operator configures. The challenge limit is also for each client IP address.
+- The minimum of `maxnumber` is 1000, for tests. A production deployment must use a much higher value.
+- The event `helpdesk.message.received` has the channel `web` after the helpdesk registers the registration file of this release. A consumer must not refuse an event because of an unknown channel.
+- A new web ticket writes the audit actions `helpdesk:customer:create` (only for a new customer) and `helpdesk:ticket:create` with the actor `system`. The details are `channel` `web` and `messageId`.
+- CORS is not in the OpenAPI file. The service can answer a CORS preflight only for the origins that the operator allows, with no credentials.
 
 A consumer must not change the copy by hand. A change goes into this repository first.
 

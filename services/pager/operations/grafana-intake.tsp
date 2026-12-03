@@ -1,7 +1,9 @@
 import "@typespec/http";
+import "@typespec/openapi";
 import "../models";
 
 using Http;
+using OpenAPI;
 
 namespace Constellation.Pager;
 
@@ -22,6 +24,7 @@ interface GrafanaIntake {
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/grafana")
   @post
   receive(

@@ -31,6 +31,7 @@ union TicketPriority {
 union TicketChannel {
   "api",
   "email",
+  "web",
 }
 
 /** A ticket of the helpdesk. */

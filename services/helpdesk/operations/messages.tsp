@@ -42,6 +42,8 @@ interface TicketMessages {
    * A ticket with the status `closed` gives 409 `ticket_closed`.
    * Error code of `NotFound`: `ticket_not_found`. Error code of `UnprocessableContent`: `validation_failed` or `idempotency_key_reused`.
    * The audit action is `helpdesk:ticket:reply`.
+   * A reply email to a ticket with the channel `web` does not copy the subject that the customer submitted. The service uses a fixed subject.
+   * The email address of a `web` ticket is not verified. The agent client must show a warning that the address is not verified.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * The 429 response has `Retry-After`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.

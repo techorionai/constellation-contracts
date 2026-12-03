@@ -2980,6 +2980,7 @@ paths:
               $ref: '#/components/schemas/GrafanaWebhookPayload'
       security:
         - {}
+      x-public-operation: true
   /v1/notification-channels:
     get:
       operationId: NotificationChannels_list

@@ -1,6 +1,17 @@
 {
   "valid": [
     {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a99",
+      "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      "kind": "customer_web",
+      "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
+      "senderVerified": false,
+      "text": "The printer does not print.",
+      "textTruncated": false,
+      "attachments": [],
+      "createdAt": "2026-11-27T10:15:00Z"
+    },
+    {
       "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a92",
       "ticketId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
       "kind": "customer_email",

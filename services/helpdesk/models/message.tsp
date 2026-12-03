@@ -12,6 +12,7 @@ namespace Constellation.Helpdesk;
 @friendlyName("TicketMessageKind")
 union TicketMessageKind {
   "customer_email",
+  "customer_web",
   "agent_reply",
 }
 
@@ -103,7 +104,8 @@ model TicketMessagePageParams {
 }
 
 /**
- * A message of a ticket: an email from the customer or a reply of an agent.
+ * A message of a ticket: a message from the customer by email or by the web form, or a reply of an agent.
+ * The email address of a web form message is not verified. A person can type any address.
  * The model has no email address and no header value.
  */
 @friendlyName("TicketMessage")
@@ -117,12 +119,12 @@ model TicketMessage {
   /** Kind of the message. */
   kind: TicketMessageKind;
 
-  /** ID of the customer. Only for the kind `customer_email`. */
+  /** ID of the customer. Only for the kinds `customer_email` and `customer_web`. */
   customerId?: ResourceId;
 
   /**
-   * True if the email checks of the helpdesk verified the sender. Only for the kind `customer_email`.
-   * For the kind `customer_email`, the service always sends `senderVerified`. A client must show a warning unless the value is `true`.
+   * True if the email checks of the helpdesk verified the sender. Only for the kinds `customer_email` and `customer_web`.
+   * For these kinds, the service always sends `senderVerified`. For the kind `customer_web`, the value is always `false`. A client must show a warning unless the value is `true`.
    */
   senderVerified?: boolean;
 
@@ -144,7 +146,7 @@ model TicketMessage {
   actId?: string;
 
   /**
-   * Text of the message. It is content from an unknown sender for the kind `customer_email`.
+   * Text of the message. It is content from an unknown sender for the kinds `customer_email` and `customer_web`.
    * If an inbound email has no text body, for example an email with only attachments, the service sets `text` to `(no text)`.
    */
   @minLength(1)

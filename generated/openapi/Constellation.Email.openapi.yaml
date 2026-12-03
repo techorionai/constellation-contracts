@@ -1623,6 +1623,7 @@ paths:
               type: string
       security:
         - {}
+      x-public-operation: true
   /v1/sender-rules:
     get:
       operationId: SenderRules_list
