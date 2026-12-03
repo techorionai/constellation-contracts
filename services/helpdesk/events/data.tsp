@@ -154,3 +154,54 @@ model ReplyCreatedData {
   /** ID of the reply message. */
   messageId: EventResourceId;
 }
+
+/** Name of an SLA target. */
+@friendlyName("SlaTargetName")
+union SlaTargetName {
+  "first_response",
+  "resolution",
+}
+
+/** Fields of an SLA policy that the event `helpdesk.sla_policy.updated` can name. */
+@friendlyName("SlaPolicyChangedField")
+union SlaPolicyChangedField {
+  "first_response_minutes",
+  "resolution_minutes",
+}
+
+/** Data of the event `helpdesk.sla.breached`. It has no free text. */
+@jsonSchema
+@friendlyName("SlaBreachedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model SlaBreachedData {
+  /** ID of the ticket. */
+  ticketId: EventResourceId;
+
+  /** Number of the ticket. */
+  @minValue(1)
+  number: int64;
+
+  /** The target that breached. */
+  target: SlaTargetName;
+
+  /** Priority of the ticket. */
+  priority: TicketPriority;
+
+  /** Time when the target was due. */
+  dueAt: utcDateTime;
+}
+
+/** Data of the event `helpdesk.sla_policy.updated`. It names the changed fields. It does not give their values. */
+@jsonSchema
+@friendlyName("SlaPolicyUpdatedData")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model SlaPolicyUpdatedData {
+  /** Priority of the policy. */
+  priority: TicketPriority;
+
+  /** Names of the fields that changed. */
+  @minItems(1)
+  @maxItems(2)
+  @JsonSchema.uniqueItems
+  changedFields: SlaPolicyChangedField[];
+}

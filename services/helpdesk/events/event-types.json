@@ -33,5 +33,15 @@
     "type": "helpdesk.reply.created",
     "description": "An agent made a reply on a ticket.",
     "data": "ReplyCreatedData"
+  },
+  {
+    "type": "helpdesk.sla.breached",
+    "description": "An SLA target of a ticket breached.",
+    "data": "SlaBreachedData"
+  },
+  {
+    "type": "helpdesk.sla_policy.updated",
+    "description": "The SLA policy of a priority changed.",
+    "data": "SlaPolicyUpdatedData"
   }
 ]
