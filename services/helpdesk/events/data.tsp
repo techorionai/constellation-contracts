@@ -111,10 +111,15 @@ model CustomerUpdatedData {
   changedFields: CustomerChangedField[];
 }
 
-/** Channel of the event `helpdesk.message.received`. */
+/**
+ * Channel of the event `helpdesk.message.received`.
+ * The helpdesk sends `web` only after it registers the registration file of the release that adds `web`.
+ * A later release can add a value with a new registration file. A consumer must not refuse an event because of an unknown channel.
+ */
 @friendlyName("MessageReceivedChannel")
 union MessageReceivedChannel {
   "email",
+  "web",
 }
 
 /** Data of the event `helpdesk.message.received`. It has no text, no address, and no subject. */

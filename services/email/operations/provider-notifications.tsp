@@ -1,7 +1,9 @@
 import "@typespec/http";
+import "@typespec/openapi";
 import "../models";
 
 using Http;
+using OpenAPI;
 
 namespace Constellation.Email;
 
@@ -30,6 +32,7 @@ interface ProviderNotifications {
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @post
   @route("/{provider}")
   receive(

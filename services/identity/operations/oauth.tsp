@@ -1,4 +1,5 @@
 using Http;
+using OpenAPI;
 using Constellation.Common;
 
 namespace Constellation.Identity;
@@ -46,6 +47,7 @@ interface OAuth {
    * The response has `issued_token_type`.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/token")
   @post
   token(
@@ -58,6 +60,7 @@ interface OAuth {
    * The response is 200 with no body. This is also true for an unknown token.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/revoke")
   @post
   revoke(
@@ -85,6 +88,7 @@ interface OAuth {
    * The response has the headers `Cache-Control: no-store` and `Pragma: no-cache`.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/introspect")
   @post
   introspect(
@@ -115,6 +119,7 @@ interface OAuth {
    * `code_challenge`, and `code_challenge_method` (`S256`). `prompt` and `max_age` are optional.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/authorize")
   @get
   authorize(
@@ -135,6 +140,7 @@ interface OAuth {
    * The server shows a page, or it redirects to `post_logout_redirect_uri` with `state`.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/end_session")
   @get
   endSession(

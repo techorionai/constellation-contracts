@@ -1,4 +1,5 @@
 using Http;
+using OpenAPI;
 using Constellation.Common;
 
 namespace Constellation.Identity;
@@ -11,6 +12,7 @@ interface Discovery {
    * Error code of `TooManyRequests`: `rate_limited`.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/openid-configuration")
   @get
   openidConfiguration(): DiscoveryDocument | TooManyRequests;
@@ -20,6 +22,7 @@ interface Discovery {
    * Error code of `TooManyRequests`: `rate_limited`.
    */
   @useAuth(NoAuth)
+  @extension("x-public-operation", true)
   @route("/jwks.json")
   @get
   jwks(): JsonWebKeySet | TooManyRequests;

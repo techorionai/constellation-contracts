@@ -39,6 +39,7 @@ paths:
                 $ref: '#/components/schemas/TooManyRequests'
       security:
         - {}
+      x-public-operation: true
   /.well-known/openid-configuration:
     get:
       operationId: Discovery_openidConfiguration
@@ -69,6 +70,7 @@ paths:
                 $ref: '#/components/schemas/TooManyRequests'
       security:
         - {}
+      x-public-operation: true
   /oauth/authorize:
     get:
       operationId: OAuth_authorize
@@ -194,6 +196,7 @@ paths:
                 type: string
       security:
         - {}
+      x-public-operation: true
   /oauth/end_session:
     get:
       operationId: OAuth_endSession
@@ -270,6 +273,7 @@ paths:
                 type: string
       security:
         - {}
+      x-public-operation: true
   /oauth/introspect:
     post:
       operationId: OAuth_introspect
@@ -394,6 +398,7 @@ paths:
               $ref: '#/components/schemas/IntrospectRequest'
       security:
         - {}
+      x-public-operation: true
   /oauth/revoke:
     post:
       operationId: OAuth_revoke
@@ -489,6 +494,7 @@ paths:
               $ref: '#/components/schemas/RevokeRequest'
       security:
         - {}
+      x-public-operation: true
   /oauth/token:
     post:
       operationId: OAuth_token
@@ -632,6 +638,7 @@ paths:
               $ref: '#/components/schemas/TokenRequest'
       security:
         - {}
+      x-public-operation: true
   /oauth/userinfo:
     get:
       operationId: OAuth_userinfo
