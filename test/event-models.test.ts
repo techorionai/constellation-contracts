@@ -59,8 +59,8 @@ const compile = (doc: Doc, name: string) =>
 
 describe("event models of all services", () => {
   // U5
-  it("U5: the loop has 28 types", () => {
-    expect(items).toHaveLength(28);
+  it("U5: the loop has 29 types", () => {
+    expect(items).toHaveLength(29);
     const found = items.map((i) => i.data).sort();
     const known = Object.keys(prefixes).sort();
     expect(

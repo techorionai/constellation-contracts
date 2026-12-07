@@ -443,6 +443,45 @@ An operation that sends a message can accept the optional request header `Idempo
 - A retry with the same key while the first request is in progress gives 409 `idempotency_request_in_progress` with `Retry-After`.
 - The header model is in the `models/shared.tsp` file of the service. It is not in `lib/`.
 
+## Clear optional fields
+
+A merge `PATCH` cannot clear an optional field. A field that is not present does not change. Do not use `nullable` to clear a field. A client such as an MCP tool converter can refuse `nullable`.
+
+- To clear optional fields, add a sub-resource with a full replacement `PUT`. The body replaces the full state. A field that is not present is cleared. The body `{}` clears all fields.
+- The response of the `PUT` is the full parent resource.
+- The `PUT` is idempotent. A request with no real change returns 200 and writes no event and no audit entry.
+- Examples: `Tickets_assign` (`PUT /v1/tickets/{ticketId}/assignment`) and `SlaPolicies_update`.
+
+```tsp example
+import "@typespec/http";
+
+using Http;
+
+namespace Constellation.Tickets;
+
+/** The owner of a ticket. */
+model TicketOwner {
+  /** ID of the team. */
+  teamId?: string;
+
+  /** ID of the person. */
+  assigneeId?: string;
+}
+
+/** Operations on the owner of a ticket. */
+@route("/v1/tickets/{ticketId}/owner")
+interface TicketOwners {
+  /** Replace the owner. A field that is not in the body is cleared. */
+  @put
+  replace(
+    /** ID of the ticket. */
+    @path ticketId: string,
+
+    @body owner: TicketOwner,
+  ): TicketOwner;
+}
+```
+
 ## Pagination
 
 - The pagination is cursor based. Offset pagination is not allowed.

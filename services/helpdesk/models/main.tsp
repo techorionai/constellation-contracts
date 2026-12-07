@@ -6,3 +6,6 @@ import "./sla.tsp";
 import "./responses.tsp";
 import "./web-form.tsp";
 import "./web-form-responses.tsp";
+import "./team.tsp";
+import "./assignment.tsp";
+import "./team-responses.tsp";
