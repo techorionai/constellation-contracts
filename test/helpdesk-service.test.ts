@@ -53,6 +53,15 @@ const expected: [string, string, string, string, string][] = [
   ["TicketMessages_reply", "post", "/v1/tickets/{ticketId}/replies", "helpdesk:ticket:reply", "202"],
   ["SlaPolicies_list", "get", "/v1/sla-policies", "helpdesk:ticket:read", "200"],
   ["SlaPolicies_update", "put", "/v1/sla-policies/{priority}", "helpdesk:sla_policy:write", "200"],
+  ["Teams_list", "get", "/v1/teams", "helpdesk:ticket:read", "200"],
+  ["Teams_get", "get", "/v1/teams/{teamId}", "helpdesk:ticket:read", "200"],
+  ["Teams_create", "post", "/v1/teams", "helpdesk:team:write", "201"],
+  ["Teams_update", "patch", "/v1/teams/{teamId}", "helpdesk:team:write", "200"],
+  ["Teams_delete", "delete", "/v1/teams/{teamId}", "helpdesk:team:write", "204"],
+  ["TeamMembers_list", "get", "/v1/teams/{teamId}/members", "helpdesk:ticket:read", "200"],
+  ["TeamMembers_add", "put", "/v1/teams/{teamId}/members/{principalId}", "helpdesk:team:write", "200"],
+  ["TeamMembers_remove", "delete", "/v1/teams/{teamId}/members/{principalId}", "helpdesk:team:write", "204"],
+  ["Tickets_assign", "put", "/v1/tickets/{ticketId}/assignment", "helpdesk:ticket:write", "200"],
 ];
 
 const eventModels = [
@@ -65,6 +74,7 @@ const eventModels = [
   "ReplyCreatedData",
   "SlaBreachedData",
   "SlaPolicyUpdatedData",
+  "TicketAssignedData",
 ];
 
 interface Operation {
@@ -177,6 +187,15 @@ describe("helpdesk service contract", () => {
       TicketMessages_reply: ["ticket_not_found", "ticket_closed", "validation_failed"],
       SlaPolicies_list: [],
       SlaPolicies_update: ["sla_policy_not_found", "validation_failed"],
+      Teams_list: ["invalid_page_token"],
+      Teams_get: ["team_not_found"],
+      Teams_create: ["team_name_taken", "validation_failed"],
+      Teams_update: ["empty_update", "team_not_found", "team_name_taken", "validation_failed"],
+      Teams_delete: ["team_not_found", "team_in_use"],
+      TeamMembers_list: ["team_not_found"],
+      TeamMembers_add: ["team_not_found", "team_member_limit", "team_member_type_conflict", "validation_failed"],
+      TeamMembers_remove: ["team_not_found", "team_member_not_found"],
+      Tickets_assign: ["ticket_not_found", "ticket_closed", "validation_failed", "team_unknown", "assignee_not_member"],
     };
     for (const [id, words] of Object.entries(codes)) {
       for (const word of words) {
@@ -184,7 +203,7 @@ describe("helpdesk service contract", () => {
       }
       expect(byId[id].op.description, id).toContain("unavailable");
     }
-    for (const id of ["Customers_update", "Tickets_update", "SlaPolicies_update"]) {
+    for (const id of ["Customers_update", "Tickets_update", "SlaPolicies_update", "Teams_update", "Tickets_assign"]) {
       expect(byId[id].op.description, id).toContain("no real change");
       expect(byId[id].op.description, id).toContain(
         "writes no event and no audit entry",
@@ -241,6 +260,7 @@ describe("helpdesk service contract", () => {
       "helpdesk:customer:read",
       "helpdesk:customer:write",
       "helpdesk:sla_policy:write",
+      "helpdesk:team:write",
       "helpdesk:ticket:read",
       "helpdesk:ticket:reply",
       "helpdesk:ticket:write",
@@ -253,10 +273,17 @@ describe("helpdesk service contract", () => {
       for (const key of list) expect(keys).toContain(key);
     }
     expect([...roles.admin].sort()).toEqual([...keys].sort());
+    expect(keys).toHaveLength(7);
+    expect(roles.admin).toHaveLength(7);
+    expect(roles.support_agent).toHaveLength(5);
     expect(roles.support_agent).not.toContain("helpdesk:sla_policy:write");
+    expect(roles.support_agent).not.toContain("helpdesk:team:write");
+    expect(roles.viewer).not.toContain("helpdesk:team:write");
     expect(roles.viewer).not.toContain("helpdesk:sla_policy:write");
     expect([...roles.support_agent].sort()).toEqual(
-      keys.filter((key) => key !== "helpdesk:sla_policy:write").sort(),
+      keys
+        .filter((key) => key !== "helpdesk:sla_policy:write" && key !== "helpdesk:team:write")
+        .sort(),
     );
     expect(roles.viewer).not.toContain("helpdesk:ticket:reply");
     expect([...roles.viewer].sort()).toEqual([
@@ -324,6 +351,7 @@ describe("helpdesk service contract", () => {
       "helpdesk.reply.created",
       "helpdesk.sla.breached",
       "helpdesk.sla_policy.updated",
+      "helpdesk.ticket.assigned",
     ]);
     expect(registration.source).toBe("/helpdesk");
     expect(registration.app).toBe("helpdesk");
@@ -621,5 +649,154 @@ describe("helpdesk service contract", () => {
     const subject = new RegExp(schemas.SlaPolicyUpdatedEvent.properties.subject.pattern);
     expect(subject.test("sla-policies/urgent")).toBe(true);
     expect(subject.test("sla-policies/x")).toBe(false);
+  });
+
+  const U1 = "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93";
+  const U2 = "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a94";
+  const paramsOf = (id: string): Doc[] =>
+    (byId[id].op.parameters ?? []).map((p: Doc) =>
+      p.$ref ? doc.components.parameters[p.$ref.split("/").pop()!] : p,
+    );
+
+  // U1 of issue 47
+  it("U1: Team limits", () => {
+    const validate = check("Team");
+    const base = { id: U1, name: "Support", memberCount: 0, createdAt: "2026-12-01T10:00:00Z", updatedAt: "2026-12-01T10:00:00Z" };
+    expect(validate({ ...base, description: "d".repeat(500), memberCount: 200 })).toBe(true);
+    expect(validate({ ...base, name: "n".repeat(100) })).toBe(true);
+    expect(validate({ ...base, name: "" })).toBe(false);
+    expect(validate({ ...base, name: "n".repeat(101) })).toBe(false);
+    expect(validate({ ...base, description: "" })).toBe(false);
+    expect(validate({ ...base, description: "d".repeat(501) })).toBe(false);
+    expect(validate({ ...base, memberCount: 201 })).toBe(false);
+    const create = check("TeamCreate");
+    expect(create({ name: "n" })).toBe(true);
+    expect(create({})).toBe(false);
+    const update = check("TeamUpdate");
+    expect(update({ description: "d" })).toBe(true);
+    expect(doc.components.schemas.TeamUpdate.required ?? []).toEqual([]);
+  });
+
+  // U2 of issue 47
+  it("U2: TeamMember and TeamPrincipalType", () => {
+    const validate = check("TeamMember");
+    const base = { principalId: U2, addedAt: "2026-12-01T10:00:00Z" };
+    expect(validate({ ...base, principalType: "user" })).toBe(true);
+    expect(validate({ ...base, principalType: "agent" })).toBe(true);
+    expect(validate({ ...base, principalType: "workflow" })).toBe(false);
+    const type = doc.components.schemas.TeamPrincipalType;
+    expect(type.enum).toEqual(["user", "agent"]);
+    expect(type.description).toContain("A client must accept an unknown value");
+  });
+
+  // U3 of issue 47
+  it("U3: TicketAssignmentUpdate", () => {
+    const validate = check("TicketAssignmentUpdate");
+    expect(validate({})).toBe(true);
+    expect(validate({ assigneeId: "me" })).toBe(true);
+    expect(validate({ assigneeId: U2, teamId: U1 })).toBe(true);
+    expect(validate({ assigneeId: "none" })).toBe(false);
+    expect(validate({ assigneeId: "Me" })).toBe(false);
+    expect(validate({ teamId: "me" })).toBe(false);
+  });
+
+  // U4 of issue 47
+  it("U4: TeamMemberList has a maximum of 200 items", () => {
+    const validate = check("TeamMemberList");
+    const member = { principalId: U2, principalType: "user", addedAt: "2026-12-01T10:00:00Z" };
+    expect(validate({ items: Array(200).fill(member) })).toBe(true);
+    expect(validate({ items: Array(201).fill(member) })).toBe(false);
+    expect(validate({ items: [] })).toBe(true);
+    expect(doc.components.schemas.TeamMemberList.properties.cursor).toBeUndefined();
+    expect(doc.components.schemas.TeamMemberList.properties.nextCursor).toBeUndefined();
+  });
+
+  // U5 of issue 47
+  it("U5: Ticket.assignment is optional and needs assignedAt", () => {
+    expect(doc.components.schemas.Ticket.required).not.toContain("assignment");
+    expect(doc.components.schemas.TicketAssignment.required).toEqual(["assignedAt"]);
+    const validate = check("TicketAssignment");
+    expect(validate({ assignedAt: "2026-12-01T10:00:00Z" })).toBe(true);
+    expect(validate({ teamId: U1 })).toBe(false);
+  });
+
+  // U6 of issue 47
+  it("U6: the filters teamId and assigneeId of Tickets_list", () => {
+    const params = paramsOf("Tickets_list");
+    const team = params.find((p) => p.name === "teamId")!;
+    expect(team.in).toBe("query");
+    expect(team.required ?? false).toBe(false);
+    expect(team.schema.format ?? doc.components.schemas.ResourceId.format).toBe("uuid");
+    const assignee = params.find((p) => p.name === "assigneeId")!;
+    expect(assignee.in).toBe("query");
+    expect(assignee.required ?? false).toBe(false);
+    const re = new RegExp(assignee.schema.pattern);
+    for (const ok of ["me", "none", U2]) expect(re.test(ok), ok).toBe(true);
+    for (const bad of ["bob", "Me", "ME", U2.toUpperCase(), ""]) expect(re.test(bad), bad).toBe(false);
+  });
+
+  // U19 of issue 47
+  it("U19: the doc text rules of the assignment", () => {
+    const assign = byId["Tickets_assign"].op.description;
+    for (const word of ["`updatedAt`", "`helpdesk.ticket.updated`", "`me`", "with no change", "`team_unknown`", "`assignee_not_member`", "helpdesk:ticket:assign", "helpdesk.ticket.assigned"]) {
+      expect(assign, word).toContain(word);
+    }
+    expect(assign.indexOf("compares the request")).toBeLessThan(assign.indexOf("`team_unknown`"));
+    expect(assign.indexOf("`ticket_closed`")).toBeLessThan(assign.indexOf("compares the request"));
+    const list = byId["Tickets_list"].op.description;
+    expect(list).toContain("`me`");
+    expect(list).toContain("empty page");
+    expect(byId["Teams_update"].op.description).toContain("1 to 500 characters");
+    expect(byId["Teams_delete"].op.description).toContain("`team_in_use`");
+    expect(byId["TeamMembers_remove"].op.description).toContain("keep their assignee");
+    for (const [id, action] of [
+      ["Teams_create", "helpdesk:team:create"],
+      ["Teams_update", "helpdesk:team:update"],
+      ["Teams_delete", "helpdesk:team:delete"],
+      ["TeamMembers_add", "helpdesk:team:add_member"],
+      ["TeamMembers_remove", "helpdesk:team:remove_member"],
+    ]) {
+      expect(byId[id].op.description, id).toContain(action);
+    }
+  });
+
+  // U10 of issue 47: a 204 response also has the no-store headers
+  it("U10: the 204 responses have the no-store headers", () => {
+    for (const id of ["Teams_delete", "TeamMembers_remove"]) {
+      const r = byId[id].op.responses["204"];
+      expect(r.headers["Cache-Control"].schema.enum, id).toEqual(["no-store"]);
+      expect(r.headers["Pragma"].schema.enum, id).toEqual(["no-cache"]);
+      expect(r.content, id).toBeUndefined();
+    }
+  });
+
+  // U13 of issue 47
+  it("U13: TicketAssignedData has IDs only and rejects extra fields", () => {
+    const entry = registration.eventTypes.find((t: Doc) => t.type === "helpdesk.ticket.assigned");
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(entry.dataSchema);
+    const base = { ticketId: U1, number: 42 };
+    expect(validate(base)).toBe(true);
+    expect(validate({ ...base, teamId: U1, assigneeId: U2, assigneeType: "agent", previousTeamId: U1, previousAssigneeId: U2 })).toBe(true);
+    expect(validate({ ...base, extra: 1 })).toBe(false);
+    expect(validate({ ...base, assigneeType: "workflow" })).toBe(false);
+    expect(JSON.stringify(entry.dataSchema)).not.toContain('"name":{');
+  });
+
+  // U18 of issue 47
+  it("U18: no nullable, oneOf, anyOf, or const in the new schemas", () => {
+    const names = [
+      "Team", "TeamCreate", "TeamUpdate", "TeamPage", "TeamMember", "TeamMemberAdd",
+      "TeamMemberList", "TicketAssignment", "TicketAssignmentUpdate", "Ticket", "TeamPrincipalType",
+    ];
+    const text = JSON.stringify(names.map((n) => doc.components.schemas[n]));
+    for (const word of ["nullable", "oneOf", "anyOf", "const"]) {
+      expect(text, word).not.toContain(`"${word}"`);
+    }
+    for (const id of ["Tickets_list", "Tickets_assign", "Teams_create", "TeamMembers_add"]) {
+      const t = JSON.stringify(byId[id].op.parameters ?? []) + JSON.stringify(byId[id].op.requestBody ?? {});
+      for (const word of ["nullable", "oneOf", "anyOf", "const"]) {
+        expect(t, `${id} ${word}`).not.toContain(`"${word}"`);
+      }
+    }
   });
 });

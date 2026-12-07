@@ -22,8 +22,7 @@
       "channel": "api",
       "createdAt": "2026-11-27T10:15:00Z",
       "updatedAt": "2026-11-27T11:00:00Z"
-    }
-    ,
+    },
     {
       "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a91",
       "number": 44,
@@ -34,6 +33,24 @@
       "channel": "email",
       "createdAt": "2026-11-27T10:15:00Z",
       "updatedAt": "2026-11-27T10:15:00Z"
+    },
+    {
+      "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+      "number": 42,
+      "subject": "Printer is broken",
+      "description": "The printer on floor 2 does not print.",
+      "status": "open",
+      "priority": "normal",
+      "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
+      "channel": "api",
+      "createdAt": "2026-11-27T10:15:00Z",
+      "updatedAt": "2026-11-27T10:15:00Z",
+      "assignment": {
+        "teamId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93",
+        "assigneeId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a94",
+        "assigneeType": "user",
+        "assignedAt": "2026-11-27T10:20:00Z"
+      }
     }
   ],
   "invalid": [
@@ -121,6 +138,24 @@
         "channel": "fax",
         "createdAt": "2026-11-27T10:15:00Z",
         "updatedAt": "2026-11-27T10:15:00Z"
+      }
+    },
+    {
+      "field": "assignment",
+      "value": {
+        "id": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a88",
+        "number": 42,
+        "subject": "Printer is broken",
+        "description": "The printer on floor 2 does not print.",
+        "status": "open",
+        "priority": "normal",
+        "customerId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a89",
+        "channel": "api",
+        "createdAt": "2026-11-27T10:15:00Z",
+        "updatedAt": "2026-11-27T10:15:00Z",
+        "assignment": {
+          "teamId": "0192f4c0-7b1a-7c3e-9a55-3f2d1c0b9a93"
+        }
       }
     }
   ]
