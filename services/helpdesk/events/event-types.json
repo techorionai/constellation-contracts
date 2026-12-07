@@ -43,5 +43,10 @@
     "type": "helpdesk.sla_policy.updated",
     "description": "The SLA policy of a priority changed.",
     "data": "SlaPolicyUpdatedData"
+  },
+  {
+    "type": "helpdesk.ticket.assigned",
+    "description": "The team or the assignee of a ticket changed.",
+    "data": "TicketAssignedData"
   }
 ]

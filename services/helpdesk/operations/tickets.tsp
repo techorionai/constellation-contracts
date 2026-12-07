@@ -11,6 +11,9 @@ interface Tickets {
    * List the tickets. The order is `createdAt` descending, then `id` descending.
    * The page token is opaque. A token of another operation or with other filters gives 400 `invalid_page_token`.
    * A filter value that is not valid gives 400 `invalid_parameter`.
+   * The filter `assigneeId` has the value `me`, `none`, or a UUID. The value `me` is the `sub` of the token.
+   * If the `sub` is not a UUID, `me` gives an empty page. The value `none` gives the tickets that have no assignee.
+   * The page token includes the filters `teamId` and `assigneeId`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
    */
@@ -75,6 +78,40 @@ interface Tickets {
   ):
     | TicketResponse
     | HelpdeskNotFound
+    | HelpdeskUnprocessableContent
+    | HelpdeskServiceUnavailable
+    | HelpdeskCommonErrors;
+
+  /**
+   * Assign a ticket to a team and to one member. The body replaces the full assignment.
+   * A field that is not in the body is cleared. The body `{}` clears the assignment. The response is the full ticket.
+   * The value `me` for `assigneeId` is the `sub` of the token. A `sub` that is not a UUID is never a team member.
+   * The checks are in this order. First, the ticket exists, else 404 `ticket_not_found`.
+   * Second, the status is not `closed`, else 409 `ticket_closed`. To assign a closed ticket, open it again with `update`.
+   * Third, the service resolves `me` and compares the request with the current assignment.
+   * If they are the same, the request has no real change. The response is 200 with no change. The service writes no event and no audit entry.
+   * Fourth, the team exists, else 422 `team_unknown`.
+   * Fifth, the assignee is a member of the team in `teamId`, or of one or more teams if `teamId` is not in the body, else 422 `assignee_not_member`.
+   * The operation does not change `updatedAt` and does not write `helpdesk.ticket.updated`.
+   * A change of the team or the assignee changes `assignedAt`, writes the event `helpdesk.ticket.assigned`,
+   * and writes the audit action `helpdesk:ticket:assign`. A change of the status keeps the assignment.
+   * Error code of `NotFound`: `ticket_not_found`. Error code of `Conflict`: `ticket_closed`.
+   * Error code of `UnprocessableContent`: `validation_failed`, `team_unknown`, or `assignee_not_member`.
+   * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
+   * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
+   */
+  @extension("x-required-scopes", #["helpdesk:ticket:write"])
+  @route("/{ticketId}/assignment")
+  @put
+  assign(
+    /** ID of the ticket. */
+    @path ticketId: ResourceId,
+
+    @body assignment: TicketAssignmentUpdate,
+  ):
+    | TicketResponse
+    | HelpdeskNotFound
+    | HelpdeskConflict
     | HelpdeskUnprocessableContent
     | HelpdeskServiceUnavailable
     | HelpdeskCommonErrors;

@@ -74,6 +74,9 @@ model Ticket {
 
   /** SLA state of the ticket. Present when the ticket has a timer. */
   sla?: TicketSla;
+
+  /** Team and assignee of the ticket. Present only when the ticket has a team or an assignee. */
+  assignment?: TicketAssignment;
 }
 
 /** Request to create a ticket. The status of a new ticket is `open`. */
@@ -130,6 +133,17 @@ model TicketFilters {
 
   /** `true` returns the tickets with a breached SLA target. `false` returns the tickets with no breached target. */
   @query slaBreached?: boolean;
+
+  /** Return only the tickets of this team. */
+  @query teamId?: ResourceId;
+
+  /**
+   * Return only the tickets of this assignee. The value `me` is the `sub` of the token.
+   * If the `sub` is not a UUID, `me` gives an empty page. The value `none` gives the tickets that have no assignee.
+   */
+  @query
+  @pattern("^(me|none|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
+  assigneeId?: string;
 }
 
 /** One page of tickets. */
