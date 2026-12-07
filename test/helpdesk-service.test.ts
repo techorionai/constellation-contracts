@@ -716,8 +716,13 @@ describe("helpdesk service contract", () => {
     expect(doc.components.schemas.Ticket.required).not.toContain("assignment");
     expect(doc.components.schemas.TicketAssignment.required).toEqual(["assignedAt"]);
     const validate = check("TicketAssignment");
-    expect(validate({ assignedAt: "2026-12-01T10:00:00Z" })).toBe(true);
+    expect(validate({ teamId: U1, assignedAt: "2026-12-01T10:00:00Z" })).toBe(true);
+    expect(validate({ teamId: U1, assigneeId: U2, assigneeType: "user", assignedAt: "2026-12-01T10:00:00Z" })).toBe(true);
     expect(validate({ teamId: U1 })).toBe(false);
+    // R3: the schema cannot enforce the pair, so the description says it
+    const description = doc.components.schemas.TicketAssignment.description;
+    expect(description).toContain("never writes one without the other");
+    expect(description).toContain("only `assignedAt`");
   });
 
   // U6 of issue 47
@@ -749,6 +754,14 @@ describe("helpdesk service contract", () => {
     expect(byId["Teams_update"].op.description).toContain("1 to 500 characters");
     expect(byId["Teams_delete"].op.description).toContain("`team_in_use`");
     expect(byId["TeamMembers_remove"].op.description).toContain("keep their assignee");
+    // R1, R2, R4, R6
+    expect(assign).toContain("same `principalType` in all teams");
+    expect(assign).toContain("To clear such an assignee, send `{}`");
+    expect(byId["TeamMembers_add"].op.description).toContain("any other team");
+    expect(byId["Teams_list"].op.description).toContain("Unicode code point");
+    expect(doc.components.schemas.TeamPage.description).toContain("Unicode code point");
+    expect(byId["Teams_delete"].op.description).toContain("does not change `assignedAt` or `updatedAt`");
+    expect(doc.components.schemas.TeamPrincipalType.description).toContain("applies to the producer only");
     for (const [id, action] of [
       ["Teams_create", "helpdesk:team:create"],
       ["Teams_update", "helpdesk:team:update"],

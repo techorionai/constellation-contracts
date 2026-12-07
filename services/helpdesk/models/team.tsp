@@ -6,7 +6,8 @@ namespace Constellation.Helpdesk;
 
 /**
  * Type of the principal of a team member.
- * A client must accept an unknown value. A later release can add a value as a MINOR change.
+ * A client must accept an unknown value in a response. A later release can add a value as a MINOR change.
+ * The closed schema of the event data `TicketAssignedData` applies to the producer only. A consumer must accept an unknown `assigneeType`.
  */
 @friendlyName("TeamPrincipalType")
 union TeamPrincipalType {
@@ -73,7 +74,7 @@ model TeamUpdate {
   description?: string;
 }
 
-/** One page of teams. The order is `name`. */
+/** One page of teams. The order is `name` in lowercase, compared by Unicode code point, then `id`. */
 model TeamPage is CursorPage<Team>;
 
 /** A member of a team. */

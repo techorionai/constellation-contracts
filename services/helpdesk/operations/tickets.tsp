@@ -92,6 +92,10 @@ interface Tickets {
    * If they are the same, the request has no real change. The response is 200 with no change. The service writes no event and no audit entry.
    * Fourth, the team exists, else 422 `team_unknown`.
    * Fifth, the assignee is a member of the team in `teamId`, or of one or more teams if `teamId` is not in the body, else 422 `assignee_not_member`.
+   * A principal has the same `principalType` in all teams, so `assigneeType` is the `principalType` of the member in all cases.
+   * The service checks the membership only when the request is not the same as the current assignment.
+   * An open ticket can keep an assignee that left the team. A repeat of the same body then gives 200 with no change.
+   * To clear such an assignee, send `{}`. To change it, send a body with a different team or assignee.
    * The operation does not change `updatedAt` and does not write `helpdesk.ticket.updated`.
    * A change of the team or the assignee changes `assignedAt`, writes the event `helpdesk.ticket.assigned`,
    * and writes the audit action `helpdesk:ticket:assign`. A change of the status keeps the assignment.

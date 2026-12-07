@@ -26,7 +26,7 @@ interface TeamMembers {
   /**
    * Add a principal to a team. The request is idempotent.
    * A principal that is a member already gives 200 with no change and no audit entry.
-   * A different `principalType` for a member that exists gives 409 `team_member_type_conflict`.
+   * A principal has the same `principalType` in all teams. A different `principalType` for a principal that is a member of this team or of any other team gives 409 `team_member_type_conflict`.
    * A team with 200 members gives 409 `team_member_limit`.
    * The service writes the audit action `helpdesk:team:add_member`.
    * Error code of `NotFound`: `team_not_found`.

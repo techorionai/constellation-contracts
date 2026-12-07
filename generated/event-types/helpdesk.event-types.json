@@ -584,7 +584,7 @@
                 "type": "string"
               }
             ],
-            "description": "Type of the principal of a team member.\nA client must accept an unknown value. A later release can add a value as a MINOR change."
+            "description": "Type of the principal of a team member.\nA client must accept an unknown value in a response. A later release can add a value as a MINOR change.\nThe closed schema of the event data `TicketAssignedData` applies to the producer only. A consumer must accept an unknown `assigneeType`."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",

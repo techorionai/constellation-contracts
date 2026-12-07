@@ -8,7 +8,7 @@ namespace Constellation.Helpdesk;
 @route("/v1/teams")
 interface Teams {
   /**
-   * List the teams. The order is `name`, then `id`.
+   * List the teams. The order is `name` in lowercase, compared by Unicode code point, then `id`.
    * The page token is opaque. A token of another operation gives 400 `invalid_page_token`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
    * Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -85,7 +85,7 @@ interface Teams {
    * Delete a team. The response is 204.
    * A team that is in the assignment of a ticket with a status other than `closed` gives 409 `team_in_use`.
    * When the team is deleted, the assignment of each closed ticket of the team loses the team and the assignee.
-   * The service writes no event for these closed tickets.
+   * The service writes no event for these closed tickets. It does not change `assignedAt` or `updatedAt`, and it writes no audit entry for each ticket.
    * The service writes the audit action `helpdesk:team:delete`.
    * Error code of `NotFound`: `team_not_found`. Error code of `Conflict`: `team_in_use`.
    * Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.

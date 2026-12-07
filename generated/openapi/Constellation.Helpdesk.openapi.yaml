@@ -1615,7 +1615,7 @@ paths:
     get:
       operationId: Teams_list
       description: |-
-        List the teams. The order is `name`, then `id`.
+        List the teams. The order is `name` in lowercase, compared by Unicode code point, then `id`.
         The page token is opaque. A token of another operation gives 400 `invalid_page_token`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
         Error code of `ServiceUnavailable`: `unavailable`. It has `Retry-After` when the database is not available.
@@ -2352,7 +2352,7 @@ paths:
         Delete a team. The response is 204.
         A team that is in the assignment of a ticket with a status other than `closed` gives 409 `team_in_use`.
         When the team is deleted, the assignment of each closed ticket of the team loses the team and the assignee.
-        The service writes no event for these closed tickets.
+        The service writes no event for these closed tickets. It does not change `assignedAt` or `updatedAt`, and it writes no audit entry for each ticket.
         The service writes the audit action `helpdesk:team:delete`.
         Error code of `NotFound`: `team_not_found`. Error code of `Conflict`: `team_in_use`.
         Each response, also an error response, has `Cache-Control: no-store` and `Pragma: no-cache`.
@@ -2716,7 +2716,7 @@ paths:
       description: |-
         Add a principal to a team. The request is idempotent.
         A principal that is a member already gives 200 with no change and no audit entry.
-        A different `principalType` for a member that exists gives 409 `team_member_type_conflict`.
+        A principal has the same `principalType` in all teams. A different `principalType` for a principal that is a member of this team or of any other team gives 409 `team_member_type_conflict`.
         A team with 200 members gives 409 `team_member_limit`.
         The service writes the audit action `helpdesk:team:add_member`.
         Error code of `NotFound`: `team_not_found`.
@@ -3832,6 +3832,10 @@ paths:
         If they are the same, the request has no real change. The response is 200 with no change. The service writes no event and no audit entry.
         Fourth, the team exists, else 422 `team_unknown`.
         Fifth, the assignee is a member of the team in `teamId`, or of one or more teams if `teamId` is not in the body, else 422 `assignee_not_member`.
+        A principal has the same `principalType` in all teams, so `assigneeType` is the `principalType` of the member in all cases.
+        The service checks the membership only when the request is not the same as the current assignment.
+        An open ticket can keep an assignee that left the team. A repeat of the same body then gives 200 with no change.
+        To clear such an assignee, send `{}`. To change it, send a body with a different team or assignee.
         The operation does not change `updatedAt` and does not write `helpdesk.ticket.updated`.
         A change of the team or the assignee changes `assignedAt`, writes the event `helpdesk.ticket.assigned`,
         and writes the audit action `helpdesk:ticket:assign`. A change of the status keeps the assignment.
@@ -6135,7 +6139,7 @@ components:
         nextPageToken:
           type: string
           description: Token for the next page. No value means that this is the last page.
-      description: One page of teams. The order is `name`.
+      description: One page of teams. The order is `name` in lowercase, compared by Unicode code point, then `id`.
     TeamPrincipalType:
       type: string
       enum:
@@ -6143,7 +6147,8 @@ components:
         - agent
       description: |-
         Type of the principal of a team member.
-        A client must accept an unknown value. A later release can add a value as a MINOR change.
+        A client must accept an unknown value in a response. A later release can add a value as a MINOR change.
+        The closed schema of the event data `TicketAssignedData` applies to the producer only. A consumer must accept an unknown `assigneeType`.
     TeamUpdate:
       type: object
       properties:
@@ -6364,7 +6369,10 @@ components:
           type: string
           format: date-time
           description: Time when the team or the assignee changed last.
-      description: The assignment of a ticket. It is present only when the ticket has a team or an assignee.
+      description: |-
+        The assignment of a ticket. It is present only when the ticket has a team or an assignee.
+        The service always writes `assigneeType` with `assigneeId`, and never writes one without the other.
+        The service never writes an assignment that has only `assignedAt`. The schema does not enforce these rules.
     TicketAssignmentUpdate:
       type: object
       properties:
